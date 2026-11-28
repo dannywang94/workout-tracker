@@ -19,6 +19,10 @@
 - Fixed: hidden rest bar showed as a black strip above the tabs.
 - Tests now close their windows (runner no longer hangs on the rest timer).
 
+## 2026-11-28 · v0.3.2 · real GIF demos, deploy fix
+- Demos are now real animated GIFs (8 frames, start -> end -> start with blended in-between frames, 320px, about 290 KB each, loaded only when "Show how" is tapped). Reduced motion shows the still start photo.
+- Fixed: the deploy workflow never copied demos/ to the site, so demo images 404'd on the live app.
+
 ## Next
 1. Confirm the Pages deploy works on iPhone and the home-screen icon installs.
 2. Feedback notes -> GitHub issues (milestone 6): simplest path is a "Send to GitHub" link that opens a pre-filled new-issue page with the label `feedback`.
