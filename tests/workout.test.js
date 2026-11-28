@@ -3,11 +3,14 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
+const WINS = [];
+test.after(() => WINS.forEach(w => w.close()));
+class JD extends JSDOM { constructor(...a) { super(...a); WINS.push(this.window); } }
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 function open(storage) {
   const errors = [];
-  const dom = new JSDOM(HTML, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.test/',
+  const dom = new JD(HTML, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.test/',
     beforeParse(win) { win.addEventListener('error', e => errors.push(e.message)); if (storage) win.localStorage.setItem('workout-tracker', storage); } });
   return { dom, w: dom.window, d: dom.window.document, errors };
 }

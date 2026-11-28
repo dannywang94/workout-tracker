@@ -12,6 +12,13 @@
 - Fixed: switching barbell -> dumbbell version now converts to per-dumbbell weight (135 bench -> 45 lb each floor press).
 - Design review fixes: no re-render on field blur (tap was being lost on iOS); typing in the active set fills forward.
 
+## 2026-11-28 · v0.3.1 · fit-to-screen, exercise demos, taste-skill rules
+- Today screen fits an iPhone 14 without scrolling (checked in headless Chrome at 390x664, 390x750 and 320x568). Day switch moved into a small button beside the title.
+- Optional "Show how" on every exercise: start and end photos from free-exercise-db (public domain) looping like a GIF; side by side under reduced motion. 19 photo pairs in demos/.
+- taste-skill rules adopted where they fit an app (see CLAUDE.md): one radius scale, 44px targets, press feedback, no image captions (credit in Settings footer), no violet (dark-mode blue changed).
+- Fixed: hidden rest bar showed as a black strip above the tabs.
+- Tests now close their windows (runner no longer hangs on the rest timer).
+
 ## Next
 1. Confirm the Pages deploy works on iPhone and the home-screen icon installs.
 2. Feedback notes -> GitHub issues (milestone 6): simplest path is a "Send to GitHub" link that opens a pre-filled new-issue page with the label `feedback`.

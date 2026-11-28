@@ -20,13 +20,15 @@
    TYPE Barlow Condensed for numbers and titles, Barlow for text
    LAYOUT one column, bottom tabs, sticky rest timer */
 :root{color-scheme:light;--bg:#ffffff;--ink:#141414;--mut:#5b5b5b;--line:#e3e3e3;--panel:#f4f4f4;--blue:#1f4bff;--onblue:#fff;--acc:#ff5a1f;--ok:#0f7a4a;--warn:#a3360b}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0e0f;--ink:#f2f2f2;--mut:#a9a9ae;--line:#2d2d31;--panel:#1a1a1d;--blue:#86a0ff;--onblue:#0b0b0b;--ok:#5fd39a;--warn:#ffab85}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0e0e0f;--ink:#f2f2f2;--mut:#a9a9ae;--line:#2d2d31;--panel:#1a1a1d;--blue:#86a0ff;--onblue:#0b0b0b;--ok:#5fd39a;--warn:#ffab85}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0e0f;--ink:#f2f2f2;--mut:#a9a9ae;--line:#2d2d31;--panel:#1a1a1d;--blue:#5ea2ff;--onblue:#0b0b0b;--ok:#5fd39a;--warn:#ffab85}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e0e0f;--ink:#f2f2f2;--mut:#a9a9ae;--line:#2d2d31;--panel:#1a1a1d;--blue:#5ea2ff;--onblue:#0b0b0b;--ok:#5fd39a;--warn:#ffab85}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s ease,background-color .15s ease}
+@media(prefers-reduced-motion:no-preference){button:active:not(:disabled){transform:scale(.97)}}
+@media(hover:hover){.btn:hover{filter:brightness(1.05)}.btn.ghost:hover,.tick:hover,.wchip:hover,.sw2:hover,.howbtn:hover{border-color:var(--mut)}}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 main{flex:1;overflow-y:auto;padding:16px max(16px,env(safe-area-inset-left)) 24px;padding-top:max(16px,env(safe-area-inset-top));max-width:640px;width:100%;margin:0 auto}
 h1{font:700 40px/1.02 'Barlow Condensed',sans-serif;margin:4px 0 2px}
@@ -35,11 +37,12 @@ h2{font:700 26px/1.1 'Barlow Condensed',sans-serif;margin:0}
 .card{background:var(--panel);border-radius:16px;padding:14px;margin:12px 0}
 .feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .feel button{min-height:76px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:8px;text-align:left}
-.feel button b{display:block;font:700 22px 'Barlow Condensed',sans-serif}
+.feel button b{display:block;font:700 clamp(17px,5.4vw,22px) 'Barlow Condensed',sans-serif}
+@media(max-width:360px){.feel button{padding:8px 6px}}
 .feel button small{display:block;color:var(--mut);font-size:13px;line-height:1.25}
 .feel button.on{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
 .feel button.on small{color:var(--onblue);opacity:.85}
-.btn{display:block;width:100%;min-height:52px;border-radius:14px;border:0;background:var(--acc);color:#141414;font-weight:600;font-size:17px;margin-top:12px}
+.btn{display:block;width:100%;min-height:52px;border-radius:12px;border:0;background:var(--acc);color:#141414;font-weight:600;font-size:17px;margin-top:12px}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
@@ -50,7 +53,7 @@ h2{font:700 26px/1.1 'Barlow Condensed',sans-serif;margin:0}
 .exh h2{font-size:24px}
 .target{font-size:14px;color:var(--mut);margin:2px 0 8px}
 .seg{display:flex;gap:4px;background:var(--panel);border-radius:12px;padding:3px;margin:6px 0}
-.seg button{flex:1;min-height:38px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:500}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:500}
 .seg button.on{background:var(--bg);box-shadow:0 0 0 1px var(--line);font-weight:600}
 .cue{font-size:14px;margin:4px 0 8px}
 .tip{font-size:14px;color:var(--ok);margin:0 0 8px}
@@ -70,11 +73,31 @@ h2{font:700 26px/1.1 'Barlow Condensed',sans-serif;margin:0}
 .plate{font-size:13px;color:var(--mut);margin:2px 0 6px}
 @media(prefers-reduced-motion:no-preference){.chips.flash{animation:fl .5s 2}@keyframes fl{50%{background:color-mix(in srgb,var(--acc) 30%,transparent)}}}
 .chips.flash+.plate{color:var(--warn);font-weight:600}
+.today{display:flex;flex-direction:column;gap:10px;min-height:100%}
+.today .card{margin:0}
+.today h1{font-size:clamp(30px,5.5vh,40px)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sw2{min-height:44px;padding:4px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:14px;white-space:nowrap}
+.today .feel button{min-height:clamp(58px,9vh,76px)}
+.today .feel{margin-top:8px}
+.exl .li{padding:clamp(5px,1vh,8px) 0}
+.exl .li:first-child{border-top:0;padding-top:0}
+.today .btn{margin-top:auto}
+.cuerow{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.howbtn{flex:none;min-height:44px;padding:4px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.demo{position:relative;aspect-ratio:3/2;border-radius:12px;overflow:hidden;background:var(--panel);margin:2px 0 4px}
+.demo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.demo .b{opacity:0}
+@media(prefers-reduced-motion:no-preference){.demo .b{animation:flip 2.4s steps(1,end) infinite}@keyframes flip{0%{opacity:0}50%{opacity:1}100%{opacity:1}}}
+@media(prefers-reduced-motion:reduce){.demo{aspect-ratio:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px}.demo img{position:static;height:auto;opacity:1}}
+.credit{font-size:12px;color:var(--mut);margin:0 0 8px}
 .lbl{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 56px;gap:8px;font-size:12px;color:var(--mut)}
 .lbl span{text-align:center}
+.rest[hidden]{display:none}
+@media(max-height:620px){.today .feel small{display:none}.today .feel button{min-height:52px}}
 .rest{position:sticky;bottom:0;background:var(--ink);color:var(--bg);padding:10px 16px;display:flex;align-items:center;gap:10px}
 .rest b{font:700 30px 'Barlow Condensed',sans-serif;min-width:3em}
-.rest button{min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid currentColor;background:none;color:inherit}
+.rest button{min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid currentColor;background:none;color:inherit}
 .rest .grow{flex:1;font-size:14px}
 nav.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{border:0;background:none;min-height:54px;color:var(--mut);font-weight:500}
@@ -98,16 +121,16 @@ textarea{min-height:90px}
 <nav class="tabs" id="tabs"></nav>
 <script>
 {
-const VERSION='0.2.0';
+const VERSION='0.3.1';
 const EX={
- bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb']]},
- squat:{n:'Goblet squat',v:[['Box squat to bench','Sit back to the bench, light touch, stand up. Controls depth.','db1'],['Goblet squat','Weight at chest, elbows inside knees, sit between your heels.','db1'],['Tempo goblet squat','3 seconds down, 1 second pause at the bottom, drive up.','db1']]},
- dead:{n:'Deadlift',v:[['Dumbbell Romanian deadlift','Soft knees, push hips back, weights slide down the thighs.','db2'],['Deadlift','Bar over mid-foot, flat back, push the floor away.','bb'],['Paused deadlift','Pause 1 second just below the knee on the way up.','bb']]},
- press:{n:'Shoulder press',v:[['Seated dumbbell press','Back supported, press up without arching.','db2'],['Shoulder press','Standing, ribs down, squeeze glutes, press overhead.','bb'],['Push press','Small knee dip, drive with legs, lock out overhead.','bb']]},
- row:{n:'Rows',v:[['Chest-supported row','Chest on an incline bench, pull to your hips. No lower-back load.','db2'],['Bent-over row','Hinge to 45 degrees, pull to the belly button.','bb'],['Pause row','Hold the squeeze 1 second at the top of every rep.','bb']]},
- curl:{n:'Bicep curl',v:[['Alternating curl','One arm at a time, lighter, smooth reps.','db2'],['Bicep curl','Elbows pinned, no swinging.','db2'],['Tempo curl','1 second up, 3 seconds down.','db2']]},
- lunge:{n:'Lunges',v:[['Static split squat','Stay in a split stance, lower straight down. Hold something for balance if needed.','db2'],['Reverse lunge','Step back, front knee over the foot, push through the front heel.','db2'],['Walking lunge','Hold dumbbells, step forward continuously.','db2']]},
- push:{n:'Push-ups',v:[['Incline push-up','Hands on a bench or counter. Higher = easier.','bw'],['Push-up','Body straight, chest to a fist above the floor.','bw'],['Decline push-up','Feet on the bench, hands on the floor.','bw']]}};
+ bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2','Dumbbell_Floor_Press'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb','Barbell_Bench_Press_-_Medium_Grip'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb','Barbell_Bench_Press_-_Medium_Grip']]},
+ squat:{n:'Goblet squat',v:[['Box squat to bench','Sit back to the bench, light touch, stand up. Controls depth.','db1','Box_Squat'],['Goblet squat','Weight at chest, elbows inside knees, sit between your heels.','db1','Goblet_Squat'],['Tempo goblet squat','3 seconds down, 1 second pause at the bottom, drive up.','db1','Goblet_Squat']]},
+ dead:{n:'Deadlift',v:[['Dumbbell Romanian deadlift','Soft knees, push hips back, weights slide down the thighs.','db2','Stiff-Legged_Dumbbell_Deadlift'],['Deadlift','Bar over mid-foot, flat back, push the floor away.','bb','Barbell_Deadlift'],['Paused deadlift','Pause 1 second just below the knee on the way up.','bb','Barbell_Deadlift']]},
+ press:{n:'Shoulder press',v:[['Seated dumbbell press','Back supported, press up without arching.','db2','Seated_Dumbbell_Press'],['Shoulder press','Standing, ribs down, squeeze glutes, press overhead.','bb','Standing_Military_Press'],['Push press','Small knee dip, drive with legs, lock out overhead.','bb','Push_Press']]},
+ row:{n:'Rows',v:[['Chest-supported row','Chest on an incline bench, pull to your hips. No lower-back load.','db2','Dumbbell_Incline_Row'],['Bent-over row','Hinge to 45 degrees, pull to the belly button.','bb','Bent_Over_Barbell_Row'],['Pause row','Hold the squeeze 1 second at the top of every rep.','bb','Bent_Over_Barbell_Row']]},
+ curl:{n:'Bicep curl',v:[['Alternating curl','One arm at a time, lighter, smooth reps.','db2','Dumbbell_Alternate_Bicep_Curl'],['Bicep curl','Elbows pinned, no swinging.','db2','Dumbbell_Bicep_Curl'],['Tempo curl','1 second up, 3 seconds down.','db2','Dumbbell_Bicep_Curl']]},
+ lunge:{n:'Lunges',v:[['Static split squat','Stay in a split stance, lower straight down. Hold something for balance if needed.','db2','Split_Squat_with_Dumbbells'],['Reverse lunge','Step back, front knee over the foot, push through the front heel.','db2','Dumbbell_Rear_Lunge'],['Walking lunge','Hold dumbbells, step forward continuously.','db2','Dumbbell_Lunges']]},
+ push:{n:'Push-ups',v:[['Incline push-up','Hands on a bench or counter. Higher = easier.','bw','Incline_Push-Up'],['Push-up','Body straight, chest to a fist above the floor.','bw','Pushups'],['Decline push-up','Feet on the bench, hands on the floor.','bw','Decline_Push-Up']]}};
 const DAYS=[{n:'Day 1',ex:['bench','squat','dead','press']},{n:'Day 2',ex:['row','curl','lunge','push']}];
 const FEEL={recover:{n:'Recover',d:'Easier versions, fewer sets, more rest',sets:2,lo:8,hi:10,rest:120,mult:.8,met:3.5,v:0},normal:{n:'Normal',d:'Your usual 3 × 8-12',sets:3,lo:8,hi:12,rest:90,mult:1,met:5,v:1},push:{n:'Push',d:'Extra set, harder version',sets:4,lo:8,hi:12,rest:75,mult:1,met:6,v:2}};
 const VN=['Easier','Standard','Harder'];
@@ -144,13 +167,13 @@ function vToday(){
  if(S.cur)return vWorkout();
  if(S.summary)return vSummary();
  const day=DAYS[S.next],F=FEEL[S.feel],week=S.log.filter(l=>Date.now()-l.end<7*864e5).length;
- return`<p class="mut" style="margin:0">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p>
- <h1>${day.n}</h1><p class="mut" style="margin:0">${week} workout${week===1?'':'s'} in the last 7 days</p>
+ return`<div class="today"><div><p class="mut" style="margin:0">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})} · ${week} in the last 7 days</p>
+ <div class="hd"><h1>${day.n}</h1><button class="sw2" data-a="swapday">Switch to ${DAYS[1-S.next].n}</button></div></div>
  <div class="card"><b>How do you feel?</b><div class="feel">${Object.entries(FEEL).map(([k,f])=>`<button class="${S.feel===k?'on':''}" data-a="feel" data-v="${k}" aria-pressed="${S.feel===k}"><b>${f.n}</b><small>${f.d}</small></button>`).join('')}</div></div>
- <div class="card">${day.ex.map(id=>{const vi=F.v,p=plan(id,S.feel,vi);return`<div class="li"><span>${EX[id].v[vi][0]}</span><span>${p.sets} × ${F.lo}-${F.hi}${p.w?` · ${p.w} ${UNIT(id,vi)}`:''}</span></div>`}).join('')}
- <p class="mut" style="margin:8px 0 0">About ${estKcal(day.ex.length*p_minutes(S.feel),S.feel)} kcal estimated · goal 400</p></div>
- <button class="btn" data-a="start">Start ${day.n}</button>
- <button class="btn ghost" data-a="swapday">Do ${DAYS[1-S.next].n} instead</button>${storeOK?'':'<p class="err">This browser isn’t saving data. Use Settings → Export after each workout.</p>'}`}
+ <div class="card exl">${day.ex.map(id=>{const vi=F.v,p=plan(id,S.feel,vi);return`<div class="li"><span>${EX[id].v[vi][0]}</span><span>${p.sets} × ${F.lo}-${F.hi}${p.w?` · ${p.w} ${UNIT(id,vi)}`:''}</span></div>`}).join('')}
+ <p class="mut" style="margin:6px 0 0">About ${estKcal(day.ex.length*p_minutes(S.feel),S.feel)} kcal estimated · goal 400</p></div>
+ ${storeOK?'':'<p class="err" style="margin:0">This browser isn\u2019t saving data. Use Settings → Export after each workout.</p>'}
+ <button class="btn" data-a="start">Start ${day.n}</button></div>`}
 function p_minutes(feel){const F=FEEL[feel];return F.sets*(0.75+F.rest/60)}
 function vWorkout(){const c=S.cur,day=DAYS[c.day],mins=Math.round((Date.now()-c.start)/60000);
  return`<div class="exh"><h1>${day.n}</h1><span class="pill">${FEEL[c.feel].n}</span></div><p class="mut" style="margin:0">${mins} min in · tap a set when it’s done</p>
@@ -159,11 +182,12 @@ function vWorkout(){const c=S.cur,day=DAYS[c.day],mins=Math.round((Date.now()-c.
  <div class="target">${F.lo}-${F.hi} reps · ${F.rest}s rest · ${lastText(e.id,e.vi)}</div>
  <div class="seg" role="group" aria-label="Version">${VN.map((n,k)=>`<button class="${e.vi===k?'on':''}" data-a="vi" data-i="${i}" data-v="${k}">${n}</button>`).join('')}</div>
  <div class="seg" role="group" aria-label="Effort for this exercise">${Object.entries(FEEL).map(([k,f])=>`<button class="${e.feel===k?'on':''}" data-a="efeel" data-i="${i}" data-v="${k}">${f.n}</button>`).join('')}</div>
- <p class="cue">${X.v[e.vi][1]}</p>${p.tip?`<p class="tip">${p.tip}</p>`:''}
+ <div class="cuerow"><p class="cue">${X.v[e.vi][1]}</p><button class="howbtn" data-a="guide" data-i="${i}" aria-expanded="${!!e.g}">${e.g?'Hide':'Show how'}</button></div>${e.g?demoHTML(X.v[e.vi]):''}${p.tip?`<p class="tip">${p.tip}</p>`:''}
  ${W(e.id,e.vi)?`<div id="wq-${i}">${chipRow(e,i)}</div>`:''}<div class="lbl"><span></span><span>${W(e.id,e.vi)?UNIT(e.id,e.vi):''}</span><span>reps</span><span></span></div>
  ${e.sets.map((s,j)=>`<div class="set"><span class="n">${j+1}</span>${W(e.id,e.vi)?`<div class="num"><button data-a="adj" data-i="${i}" data-j="${j}" data-f="w" data-d="-5" aria-label="Less weight">−</button><input id="w-${i}-${j}" inputmode="decimal" value="${esc(s.w)}" data-i="${i}" data-j="${j}" data-f="w" aria-label="Weight set ${j+1}"><button data-a="adj" data-i="${i}" data-j="${j}" data-f="w" data-d="5" aria-label="More weight">+</button></div>`:'<span class="mut small" style="text-align:center">body weight</span>'}<div class="num"><button data-a="adj" data-i="${i}" data-j="${j}" data-f="r" data-d="-1" aria-label="Fewer reps">−</button><input id="r-${i}-${j}" inputmode="numeric" value="${esc(s.r)}" data-i="${i}" data-j="${j}" data-f="r" aria-label="Reps set ${j+1}"><button data-a="adj" data-i="${i}" data-j="${j}" data-f="r" data-d="1" aria-label="More reps">+</button></div><button class="tick ${s.done?'on':''}" data-a="done" data-i="${i}" data-j="${j}" aria-pressed="${s.done}">${s.done?'✓':'Done'}</button></div>`).join('')}
  <div class="row" style="margin-top:4px"><button class="tick" style="padding:0 12px" data-a="addset" data-i="${i}">+ Set</button>${e.sets.length>1?`<button class="tick" style="padding:0 12px" data-a="delset" data-i="${i}">− Set</button>`:''}</div></div>`}).join('')}
  <button class="btn" data-a="finish">Finish workout</button><button class="btn ghost" data-a="cancel">Discard workout</button>${S.confirm?'<p class="err">Tap Discard again to throw this workout away.</p>':''}`}
+function demoHTML(v){const d=v[3];if(!d)return'';return`<div class="demo" role="img" aria-label="${v[0]}: start and end position"><img src="demos/${d}/0.jpg" alt="" loading="lazy"><img class="b" src="demos/${d}/1.jpg" alt="" loading="lazy"></div>`}
 function active(e){const k=e.sets.findIndex(s=>!s.done);return k<0?e.sets.length-1:k}
 function chipRow(e,i){const q=EQ(e.id,e.vi),arr=q==='bb'?BAR:DB,a=active(e),cur=+e.sets[a].w||0,centre=cur||startW(e.id,e.vi);
  const vals=[...new Set([...arr,...(cur?[cur]:[])])].sort((x,y)=>x-y);
@@ -190,7 +214,7 @@ function vSettings(){return`<h1>Settings</h1>
  <div class="card"><b>Next up</b><div class="seg">${DAYS.map((d,k)=>`<button class="${S.next===k?'on':''}" data-a="next" data-v="${k}">${d.n}</button>`).join('')}</div></div>
  <div class="card"><b>Note for the next build</b><p class="mut" style="margin:2px 0 8px">Anything that felt off or that you want changed.</p><textarea id="note" aria-label="Feedback note"></textarea><button class="btn ghost" data-a="note">Save note</button>${S.notes.length?S.notes.slice().reverse().map(n=>`<div class="li"><span>${esc(n.t)}</span><span>${new Date(n.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div>`).join('')+'<button class="btn ghost" data-a="copynotes">Copy notes</button>':''}</div>
  <div class="card"><b>Backup</b><p class="mut" style="margin:2px 0 8px">Copy your data and keep it somewhere safe, or paste a backup to restore.</p><button class="btn ghost" data-a="export">Copy backup</button><textarea id="imp" placeholder="Paste a backup here" aria-label="Backup to restore"></textarea><button class="btn ghost" data-a="import">Restore backup</button></div>
- ${S.msg?`<p class="tip">${esc(S.msg)}</p>`:''}${S.err?`<p class="err">${esc(S.err)}</p>`:''}<p class="mut small">Version ${VERSION}</p>`}
+ ${S.msg?`<p class="tip">${esc(S.msg)}</p>`:''}${S.err?`<p class="err">${esc(S.err)}</p>`:''}<p class="mut small">Version ${VERSION} · Exercise photos: free-exercise-db, public domain</p>`}
 let restT=null,restEnd=0;
 function startRest(sec){restEnd=Date.now()+sec*1000;$('rest').hidden=false;clearInterval(restT);restT=setInterval(drawRest,250);drawRest()}
 function drawRest(){const left=Math.ceil((restEnd-Date.now())/1000);if(left<=0){clearInterval(restT);$('rest').innerHTML='<b>Go</b><span class="grow">Rest over: next set</span><button data-a="restx">Close</button>';try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}return}
@@ -209,6 +233,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='vi'){const e=c.ex[i];c.ex[i]=Object.assign(exState(e.id,e.feel,+b.dataset.v),{})}
  else if(a==='efeel'){const e=c.ex[i];const n=exState(e.id,b.dataset.v,e.vi);n.sets.forEach((s,k)=>{if(e.sets[k]&&e.sets[k].done)n.sets[k]=e.sets[k]});c.ex[i]=n}
  else if(a==='adj'){const e=c.ex[i],s=e.sets[j],f=b.dataset.f;const blank=f==='w'&&!(+s[f]);const v=blank?startW(e.id,e.vi):Math.max(0,(+s[f]||0)+ +b.dataset.d);if(f==='w')fillFwd(e,j,v);else s[f]=v}
+ else if(a==='guide'){c.ex[i].g=!c.ex[i].g}
  else if(a==='wchip'){const e=c.ex[i];fillFwd(e,active(e),+b.dataset.v)}
  else if(a==='done'){const e=c.ex[i],s=e.sets[j];if(!s.done&&W(e.id,e.vi)&&!(+s.w)){S.flash=i;render();S.flash=null;return}s.done=!s.done;if(s.done)startRest(FEEL[e.feel].rest)}
  else if(a==='addset'){const s=c.ex[i].sets;const l=s[s.length-1];s.push({w:l.w,r:l.r,done:false})}
