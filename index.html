@@ -44,6 +44,8 @@ h2{font:700 26px/1.1 'Barlow Condensed',sans-serif;margin:0}
 .feel button.on small{color:var(--onblue);opacity:.85}
 .btn{display:block;width:100%;min-height:52px;border-radius:12px;border:0;background:var(--acc);color:#141414;font-weight:600;font-size:17px;margin-top:12px}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+@media(prefers-reduced-motion:no-preference){a.btn:active{transform:scale(.97)}}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .li span:last-child{color:var(--mut);white-space:nowrap}
@@ -118,7 +120,8 @@ textarea{min-height:90px}
 <nav class="tabs" id="tabs"></nav>
 <script>
 {
-const VERSION='0.3.2';
+const VERSION='0.4.0';
+const REPO='https://github.com/dannywang94/workout-tracker';
 const EX={
  bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2','Dumbbell_Floor_Press'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb','Barbell_Bench_Press_-_Medium_Grip'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb','Barbell_Bench_Press_-_Medium_Grip']]},
  squat:{n:'Goblet squat',v:[['Box squat to bench','Sit back to the bench, light touch, stand up. Controls depth.','db1','Box_Squat'],['Goblet squat','Weight at chest, elbows inside knees, sit between your heels.','db1','Goblet_Squat'],['Tempo goblet squat','3 seconds down, 1 second pause at the bottom, drive up.','db1','Goblet_Squat']]},
@@ -205,11 +208,18 @@ function vHistory(){if(!S.log.length)return`<h1>History</h1><p class="mut">Your 
  return`<h1>History</h1><div class="stats"><div><b>${S.log.length}</b><span>workouts</span></div><div><b>${S.log.reduce((a,l)=>a+l.min,0)}</b><span>minutes</span></div><div><b>${S.log.reduce((a,l)=>a+(l.watch||l.kcal),0)}</b><span>kcal</span></div></div>
  ${S.log.slice().reverse().slice(0,30).map(l=>`<div class="card"><div class="exh"><b>${DAYS[l.day].n} · ${FEEL[l.feel].n}</b><span class="mut">${new Date(l.end).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span></div><div class="mut">${l.min} min · ${l.watch?l.watch+' kcal (watch)':l.kcal+' kcal est.'}</div>${l.ex.map(e=>`<div class="li"><span>${EX[e.id].v[e.vi][0]}</span><span>${e.sets.filter(s=>s.done).map(s=>W(e.id,e.vi)?`${s.w}×${s.r}`:s.r).join(', ')||'skipped'}</span></div>`).join('')}</div>`).join('')}
  <div class="card"><b>Heaviest so far</b>${Object.entries(best).map(([k,v])=>`<div class="li"><span>${k}</span><span>${v} lb</span></div>`).join('')}</div>`}
+// Pre-filled GitHub issue with the notes not sent yet (all of them once every note has been sent).
+// Long lists are cut to what fits in a link; the rest go next time.
+function issue(){const fresh=S.notes.filter(n=>!n.sent),pool=fresh.length?fresh:S.notes.slice().reverse(),cut=(t,k)=>Array.from(t).slice(0,k).join('');
+ const url=list=>{const text=list.map(n=>`- ${new Date(n.at).toISOString().slice(0,10)}: ${cut(n.t,600)}`).join('\n');return`${REPO}/issues/new?labels=feedback&title=${encodeURIComponent('Feedback: '+cut(list[0].t.split('\n')[0],60))}&body=${encodeURIComponent(text+'\n\nApp version '+VERSION)}`};
+ const list=[pool[0]];for(const n of pool.slice(1)){if(url([...list,n]).length>7000)break;list.push(n)}
+ return{list,url:url(list),again:!fresh.length}}
+function sendLink(){const x=issue();return`<a class="btn ghost" data-a="send" href="${esc(x.url)}" target="_blank" rel="noopener">${x.again?'Send again':'Send to GitHub'}</a>`}
 function vSettings(){return`<h1>Settings</h1>
  <div class="fld"><label for="bw">Body weight (lb), used for calorie estimates</label><input id="bw" inputmode="decimal" value="${S.bw}"></div>
  <p class="mut">Calorie estimate uses workout time, effort and body weight${S.cal.length?`, adjusted from ${S.cal.length} Apple Watch reading${S.cal.length>1?'s':''}`:''}.</p>
  <div class="card"><b>Next up</b><div class="seg">${DAYS.map((d,k)=>`<button class="${S.next===k?'on':''}" data-a="next" data-v="${k}">${d.n}</button>`).join('')}</div></div>
- <div class="card"><b>Note for the next build</b><p class="mut" style="margin:2px 0 8px">Anything that felt off or that you want changed.</p><textarea id="note" aria-label="Feedback note"></textarea><button class="btn ghost" data-a="note">Save note</button>${S.notes.length?S.notes.slice().reverse().map(n=>`<div class="li"><span>${esc(n.t)}</span><span>${new Date(n.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div>`).join('')+'<button class="btn ghost" data-a="copynotes">Copy notes</button>':''}</div>
+ <div class="card"><b>Note for the next build</b><p class="mut" style="margin:2px 0 8px">Anything that felt off or that you want changed.</p><textarea id="note" aria-label="Feedback note"></textarea><button class="btn ghost" data-a="note">Save note</button>${S.notes.length?S.notes.slice().reverse().map(n=>`<div class="li"><span>${esc(n.t)}</span><span>${n.sent?'Sent · ':''}${new Date(n.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div>`).join('')+sendLink()+'<button class="btn ghost" data-a="copynotes">Copy notes</button>':''}</div>
  <div class="card"><b>Backup</b><p class="mut" style="margin:2px 0 8px">Copy your data and keep it somewhere safe, or paste a backup to restore.</p><button class="btn ghost" data-a="export">Copy backup</button><textarea id="imp" placeholder="Paste a backup here" aria-label="Backup to restore"></textarea><button class="btn ghost" data-a="import">Restore backup</button></div>
  ${S.msg?`<p class="tip">${esc(S.msg)}</p>`:''}${S.err?`<p class="err">${esc(S.err)}</p>`:''}<p class="mut small">Version ${VERSION} · Exercise photos: free-exercise-db, public domain</p>`}
 let restT=null,restEnd=0;
@@ -242,7 +252,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='rest15')restEnd+=15000;
  else if(a==='restx'){clearInterval(restT);$('rest').hidden=true;return}
  else if(a==='next')S.next=+b.dataset.v;
- else if(a==='note'){const t=$('note').value.trim();if(!t){S.err='Write a note first.'}else{S.notes.push({t,at:Date.now()});S.msg='Saved. It goes into the next build.'}}
+ else if(a==='note'){const t=$('note').value.trim();if(!t){S.err='Write a note first.'}else{S.notes.push({t,at:Date.now()});S.msg='Saved. Tap Send to GitHub to get it into the next build.'}}
+ else if(a==='send'){issue().list.forEach(n=>n.sent=Date.now());save();setTimeout(render);return}
  else if(a==='copynotes'){copy(S.notes.map(n=>`- ${new Date(n.at).toISOString().slice(0,10)}: ${n.t}`).join('\n'),'Notes copied.');return}
  else if(a==='export'){copy(JSON.stringify({app:'workout-tracker',version:VERSION,data:Object.assign({},S,{cur:null,summary:null,tab:'today'})}),'Backup copied. Paste it into a note or email to yourself.');return}
  else if(a==='import'){try{const o=JSON.parse($('imp').value);if(!o.data||!Array.isArray(o.data.log))throw 0;S=Object.assign(blank(),o.data);S.tab='settings';S.msg=`Restored ${S.log.length} workouts.`}catch(err){S.err='That doesn’t look like a backup from this app.'}}

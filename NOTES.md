@@ -23,7 +23,11 @@
 - Demos are now real animated GIFs (8 frames, start -> end -> start with blended in-between frames, 320px, about 290 KB each, loaded only when "Show how" is tapped). Reduced motion shows the still start photo.
 - Fixed: the deploy workflow never copied demos/ to the site, so demo images 404'd on the live app.
 
+## 2026-12-10 · v0.4.0 · feedback to GitHub
+- Settings has "Send to GitHub": opens a pre-filled new issue (label `feedback`) with the notes not sent yet. You still tap Submit on GitHub.
+- Notes are marked "Sent" when the link is tapped (the app can't know whether the issue was submitted), so "Send again" stays available. The repo is public, so issues are too.
+
 ## Next
 1. Confirm the Pages deploy works on iPhone and the home-screen icon installs.
-2. Feedback notes -> GitHub issues (milestone 6): simplest path is a "Send to GitHub" link that opens a pre-filled new-issue page with the label `feedback`.
+2. Try "Send to GitHub" on the iPhone home-screen app.
 3. Polish from real use.
