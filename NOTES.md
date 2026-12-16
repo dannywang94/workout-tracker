@@ -102,3 +102,7 @@
 - Not verified on a real iPhone: Coach only alongside Spotify, mic permission in the home-screen app, recap timing by ear.
 - Earbud-tap scoring (next/previous track) was not built: voice entry replaced it.
 - Heart-rate-zone coaching and camera shot tracking were looked at and skipped (iOS web apps cannot read Apple Watch heart rate; camera tracking is a native-app job).
+
+## v0.9.1 - Coach only was silent
+- Coach only used the iOS `ambient` audio type, which obeys the silent switch and can be silent in a home-screen app, so the coach could not be heard. It now uses `playback` (always audible; starting it pauses Spotify). A new 'Other audio' choice, Mix (experimental), brings back `ambient`. Saved as `hoopsMix`.
+- The audio files themselves were checked and do contain the coach voice.

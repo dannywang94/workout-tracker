@@ -85,7 +85,11 @@ test('sound options pick the right file and audio session; Light and Beeps exist
   assert.strictEqual(env.d.querySelectorAll('[data-a=hp-mode]').length, 4);
   click(env.d, '[data-a=hp-mode][data-v=own]'); click(env.d, '[data-a=hp-start]');
   assert.match(env.audios[0].src, /hoops-on-voice\.mp3$/);
-  assert.strictEqual(env.sessionTypes[env.sessionTypes.length - 1], 'ambient');
+  assert.strictEqual(env.sessionTypes[env.sessionTypes.length - 1], 'playback');
+  const e4 = open(); await ready(e4);
+  click(e4.d, '[data-a=hp-mode][data-v=own]'); click(e4.d, '[data-a=hp-mix][data-v=mix]'); click(e4.d, '[data-a=hp-start]');
+  assert.strictEqual(e4.sessionTypes[e4.sessionTypes.length - 1], 'ambient');
+  assert.strictEqual(S(e4).hoopsMix, 'mix');
   const e2 = open(); await ready(e2);
   click(e2.d, '[data-a=hp-mode][data-v=light]'); click(e2.d, '[data-a=hp-start]');
   assert.match(e2.audios[0].src, /hoops-on-light\.mp3$/);
@@ -202,11 +206,11 @@ test('history names each session and the Hoops tab shows a trend per session', a
 
 test('hostile or unknown session ids and modes in saved data are dropped, not trusted', async () => {
   const env = open(withHoops([{ id: '<img src=x onerror=1>', at: 1, min: 5, kcal: 1, full: true }, { id: 'quick-10', at: 2, min: 11, kcal: 50, full: true }],
-    { hoopsSess: '__proto__', hoopsMode: 'x' }));
+    { hoopsSess: '__proto__', hoopsMode: 'x', hoopsMix: 'x' }));
   await ready(env);
   const s = S(env);
   assert.strictEqual(s.hoops.length, 1);
-  assert.strictEqual(s.hoopsSess, undefined); assert.strictEqual(s.hoopsMode, undefined);
+  assert.strictEqual(s.hoopsSess, undefined); assert.strictEqual(s.hoopsMode, undefined); assert.strictEqual(s.hoopsMix, undefined);
   assert.match(env.d.getElementById('main').textContent, /Start Opening Night/);
   assert.deepStrictEqual(env.errors, []);
 });

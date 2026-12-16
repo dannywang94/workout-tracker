@@ -129,7 +129,7 @@ textarea{min-height:90px}
 <nav class="tabs" id="tabs"></nav>
 <script>
 {
-const VERSION='0.9.0';
+const VERSION='0.9.1';
 const REPO='https://github.com/dannywang94/workout-tracker';
 const EX={
  bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2','Dumbbell_Floor_Press'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb','Barbell_Bench_Press_-_Medium_Grip'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb','Barbell_Bench_Press_-_Medium_Grip']]},
@@ -172,6 +172,7 @@ function clean(o){const r=blank();let bad=0;const arr=(k,ok,max)=>{const a=Array
  if(o.summary==null)delete r.summary;else if(okEntry(o.summary,true))r.summary=o.summary;else{delete r.summary;bad++}
  if(o.hoopsVoice!=null){if(typeof o.hoopsVoice==='string'&&o.hoopsVoice.length<=300)r.hoopsVoice=o.hoopsVoice;else{delete r.hoopsVoice;bad++}}
  if(o.hoopsSess!=null&&!['on','q10','g7'].includes(o.hoopsSess)){delete r.hoopsSess;bad++}
+ if(o.hoopsMix!=null&&!['pause','mix'].includes(o.hoopsMix)){delete r.hoopsMix;bad++}
  if(o.hoopsMode!=null&&!['full','own','light','beeps'].includes(o.hoopsMode)){delete r.hoopsMode;bad++}
  return{s:r,bad}}
 function bak(raw){locked=true;const old=localStorage.getItem(BAD);if(old!==raw)localStorage.setItem(old===null?BAD:`${BAD}-${Date.now()}`,raw);locked=false}
@@ -349,7 +350,7 @@ const SESS={
  q10:{id:'quick-10',name:'Quick 10',min:11,desc:'About 11 min when you are short on time: warm-up, the Ladder and ten game-winners.',rows:['ladder','winners'],modes:['full','own'],files:{full:'hoops-q10.mp3',own:'hoops-q10-voice.mp3'},total:645,blocks:[['Intro',0,20],['Warm-up: ball handling',20,120],['The Ladder',140,300],['The Game Winner',440,180],['Cooldown',620,25]]},
  g7:{id:'game-7',name:'Game 7',min:16,desc:'About 16 min, told as a story: down twelve in the finals, you climb back with the Ladder, free throws and ten game-winners.',rows:['ladder','pressure','winners'],modes:['full','own'],files:{full:'hoops-g7.mp3',own:'hoops-g7-voice.mp3'},total:970,blocks:[['Intro',0,20],['Warm-up: ball handling',20,120],['Third quarter: The Ladder',140,308],['Fourth quarter: Pressure Cooker',448,307],['The Game Winner',755,190],['Final buzzer',945,25]]}};
 const SESSBYID=Object.fromEntries(Object.values(SESS).map(x=>[x.id,x]));
-const MODES={full:{n:'Coach + music',d:'Recorded coach with the music built in.'},own:{n:'Coach only',d:'Just the coach, so you can play your own music. Start your music first, then tap Start. iPhone decides whether the two keep playing together, so try it before you rely on it, and keep the silent switch off.'},light:{n:'Light coach',d:'Short cues only, no long explanations. Best once you know the drills.'},beeps:{n:'Beeps + music',d:'No talking, only music, chimes and buzzers. Block names show on screen.'}};
+const MODES={full:{n:'Coach + music',d:'Recorded coach with the music built in.'},own:{n:'Coach only',d:'Just the coach, no built-in music, so you can play your own.'},light:{n:'Light coach',d:'Short cues only, no long explanations. Best once you know the drills.'},beeps:{n:'Beeps + music',d:'No talking, only music, chimes and buzzers. Block names show on screen.'}};
 const RANGE={ladder:[1,5],pressure:[0,7],winners:[0,10]};
 const ROWL={ladder:'Ladder spot reached',pressure:'Pressure Cooker score',winners:'Game-winners made'};
 const STATL={ladder:'Ladder spot',pressure:'Pressure score',winners:'Game-winners'};
@@ -393,7 +394,7 @@ const hEl=()=>H?(H.a?(H.a.currentTime||0):(H.base+(H.paused?0:Date.now()-H.since
 function hBlock(el){const b=H.plan.blocks;let k=b.length-1;while(k>0&&b[k].t>el)k--;return k}
 async function hWake(){try{if(navigator.wakeLock&&H&&!H.wl)H.wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function hRelease(){try{H&&H.wl&&H.wl.release()}catch(e){}if(H)H.wl=null}
-function hStart(){const au=HAOK===true,own=au&&curM()==='own',x=curS();hMix(au,own);H={sk:S.hoopsSess&&SESS[S.hoopsSess]?S.hoopsSess:'on',src:x.files[curM()],title:x.name,plan:hoopsPlan(lastOf(x),S.hoopsSess),i:0,base:0,since:Date.now(),paused:false,done:false,wl:null,confirm:false,a:null};if(au)hAudio();else ac();hWake();H.timer=setInterval(hoopsTick,250);hoopsTick()}
+function hStart(){const au=HAOK===true,own=au&&curM()==='own'&&S.hoopsMix==='mix',x=curS();hMix(au,own);H={sk:S.hoopsSess&&SESS[S.hoopsSess]?S.hoopsSess:'on',src:x.files[curM()],title:x.name,plan:hoopsPlan(lastOf(x),S.hoopsSess),i:0,base:0,since:Date.now(),paused:false,done:false,wl:null,confirm:false,a:null};if(au)hAudio();else ac();hWake();H.timer=setInterval(hoopsTick,250);hoopsTick()}
 function hAudio(){try{const a=new Audio(H.src||HSRC);a.preload='auto';H.a=a;
  a.addEventListener('ended',()=>{if(H&&H.a===a&&!H.done){hEnd();render()}});
  a.addEventListener('error',()=>hFallback(a));
@@ -416,6 +417,7 @@ function hClear(){if(H){try{H.rc&&H.rc.pause()}catch(e){}try{H.rec&&H.rec.abort&
 function hoopsAct(a,b){if(a!=='hp-end'&&H)H.confirm=false;
  if(a==='hp-start'){if(!H&&(HAOK===true||(hasSpeech()&&!curS().blocks)))hStart()}
  else if(a==='hp-sess'){if(!H&&SESS[b.dataset.v])S.hoopsSess=b.dataset.v}
+ else if(a==='hp-mix'){if(!H&&(b.dataset.v==='pause'||b.dataset.v==='mix'))S.hoopsMix=b.dataset.v}
  else if(a==='hp-mode'){if(!H&&MODES[b.dataset.v])S.hoopsMode=b.dataset.v}
  else if(a==='hp-test'){hMix();ac();say('Opening night. Can you hear me? Let\u2019s go.',1,[1.08,1.08]);tone(660,.22)}
  else if(!H)return;
@@ -436,13 +438,13 @@ function vHoops(){if(H&&H.done)return hResults();if(H)return hRun();
  const hist=S.hoops.filter(h=>(h.id||'opening-night')===x.id).slice(-5);
  return'<h1>Hoops</h1><p class="mut" style="margin:0">Audio workout. Earbuds in, eyes off the screen.</p>'+
  '<div class="card"><b>Session</b>'+chips(Object.keys(SESS).map(k=>[k,SESS[k].name]),'hp-sess',S.hoopsSess&&SESS[S.hoopsSess]?S.hoopsSess:'on')+'<p class="mut" style="margin:6px 0 0">'+esc(x.desc)+'</p></div>'+
- (au&&x.modes.length>1?'<div class="card"><b>Sound</b>'+chips(x.modes.map(k=>[k,MODES[k].n]),'hp-mode',m)+'<p class="mut small" style="margin:6px 0 0">'+esc(MODES[m].d)+'</p></div>':'')+
+ (au&&x.modes.length>1?'<div class="card"><b>Sound</b>'+chips(x.modes.map(k=>[k,MODES[k].n]),'hp-mode',m)+'<p class="mut small" style="margin:6px 0 0">'+esc(MODES[m].d)+'</p>'+(m==='own'?'<b style="display:block;margin-top:10px">Other audio</b>'+chips([['pause','Pause it (reliable)'],['mix','Mix (experimental)']],'hp-mix',S.hoopsMix==='mix'?'mix':'pause')+'<p class="mut small" style="margin:6px 0 0">'+(S.hoopsMix==='mix'?'Tries to keep Spotify playing under the coach. With the silent switch on, you may hear nothing. If so, switch back to Pause.':'The coach always plays, but starting it pauses Spotify. Press play in Spotify after you start the coach and see if both keep going.')+'</p>':'')+'</div>':'')+
  (L?'<div class="card"><div class="li" style="border:0;padding:0"><span>Last time</span><span>'+new Date(L.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</span></div><div class="stats">'+x.rows.map(k=>'<div><b>'+nv(L[k])+'</b><span>'+STATL[k]+'</span></div>').join('')+'</div><p class="mut" style="margin:6px 0 0">'+L.min+' min · '+(L.watch?L.watch+' kcal (watch)':L.kcal+' kcal est.')+'</p></div>':'')+
  (hist.length>=2?'<div class="card"><b>Your trend</b>'+x.rows.map(k=>'<div class="li"><span>'+STATL[k]+'</span><span>'+hist.map(h=>nv(h[k])).join(' → ')+'</span></div>').join('')+'</div>':'')+
  (au?'':ok?hVoiceUI():'')+
  (ok?'':'<p class="err">'+esc(S.err||(x.blocks?'This session needs its recorded audio. Check your connection and try again.':'This browser can’t speak. Open the app in Safari or from your home screen.'))+'</p>')+
  '<button class="btn" data-a="hp-start"'+(ok?'':' disabled')+'>Start '+esc(x.name)+'</button>'+(au||x.blocks?'':'<button class="btn ghost" data-a="hp-test"'+(ok?'':' disabled')+'>Test voice</button>')+
- (au?(own?'<p class="mut small">Coach only: start your own music first. Starting this can still pause it on some iPhones.</p>':'<p class="mut small">The music is built into the workout, so you don’t need Spotify. Starting it may pause whatever else is playing.</p>'):'<p class="mut small">Want music? Start your playlist in Spotify first, then come back here and tap Start. Your music should dip while the coach talks. This app can’t control Spotify itself.</p>')+
+ (au?(own?'<p class="mut small">Coach only: tap Start, then press play in Spotify. If the coach goes quiet when Spotify starts, iPhone isn’t letting them share; use Coach + music instead.</p>':'<p class="mut small">The music is built into the workout, so you don’t need Spotify. Starting it may pause whatever else is playing.</p>'):'<p class="mut small">Want music? Start your playlist in Spotify first, then come back here and tap Start. Your music should dip while the coach talks. This app can’t control Spotify itself.</p>')+
  '<p class="mut small">Warm up, keep your space clear and stop if anything hurts. Not medical advice.</p><p class="mut small">Test with your earbuds in first. Keep the screen on while you play; iPhone can stop web audio when it locks.</p>'}
 function hVoiceUI(){const all=hVoices(),cur=hVoice();if(!all.length)return'';const good=all.some(v=>/premium|enhanced|siri/i.test(v.name+' '+(v.voiceURI||'')));
  return'<div class="fld"><label for="hvoice">Coach voice</label><select id="hvoice" class="sel">'+all.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(cur&&cur.voiceURI===v.voiceURI?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select>'+(good?'':'<p class="mut small" style="margin:6px 0 0">Only basic voices found. For a more natural one, search Settings for "Voices" and download an Enhanced or Premium English voice. Safari doesn\u2019t always list them.</p>')+'</div>'}
