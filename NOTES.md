@@ -72,3 +72,20 @@
 - Hoops sessions now appear in History (list and totals) with effort and kcal; the Hoops "Last time" card shows minutes and kcal.
 - Effort and watch fields are optional on records, so older saved sessions still load and display.
 - Calibration is shared between lifting and Hoops, so a watch reading from one nudges the other. If that turns out to be too blunt, split `S.cal` by activity.
+
+## v0.8.0 - Hardening for other people
+- Removed Google Fonts (it sent every user's IP to Google); system fonts only. Look changes slightly.
+- Content-Security-Policy meta: nothing loads from outside the app; `base-uri`/`form-action` locked. At deploy, `tools/csp-hash.js` swaps `'unsafe-inline'` for the script's SHA-256, so injected script can't run (checked in real Chrome). Any edit to the inline script changes the hash automatically.
+- Saved data and pasted backups are validated (`clean()`): wrong types and out-of-range values are skipped, prototype keys ignored, size capped. Anything skipped leaves the original copied aside under `workout-tracker-unreadable`; an import first copies the current data to `workout-tracker-before-import`. A banner on Today says if items were skipped.
+- `esc()` also escapes single quotes. A global error banner replaces a blank screen. Service worker only caches good same-origin 200 responses (cache v4).
+- Settings: privacy and "not medical advice" text; Hoops screen: safety line.
+- CI: `npm audit` (non-blocking), Dependabot monthly for npm and Actions.
+- New tests: `tests/security.test.js`.
+- NOT done / for you to decide before sharing widely: see "Before sharing" below.
+
+### Before sharing
+- ElevenLabs free plan terms: free-tier output generally needs attribution and does not allow commercial use. Check the current terms; if the app is public or ever paid, use a plan with a commercial licence for the recorded voice (or re-record).
+- No server means no accounts, no rate limits, nothing to breach, but also no crash reporting or analytics. Feedback is GitHub issues only.
+- GitHub Pages cannot set HTTP security headers (so CSP is a meta tag; `frame-ancestors`/clickjacking protection is not available there). Moving to Cloudflare Pages or Netlify would allow real headers.
+- iPhone lock-screen audio, Spotify interaction and offline use are still untested on a real device.
+- Privacy policy page, app name/trademark check ("Opening Night" is generic), and a support contact are not written.

@@ -19,6 +19,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm install
       - run: npm test
+      - run: npm audit --audit-level=high
+        continue-on-error: true
   deploy:
     needs: test
     runs-on: ubuntu-latest
@@ -30,6 +32,7 @@ jobs:
       - uses: actions/configure-pages@v5
         with: { enablement: true }
       - run: mkdir _site && cp -r index.html manifest.webmanifest sw.js hoops-opening-night.mp3 icons demos .nojekyll _site/
+      - run: node tools/csp-hash.js _site/index.html
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
       - id: deployment

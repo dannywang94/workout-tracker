@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Workout">
@@ -10,34 +12,32 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday gym tool, quick and sweaty-thumb friendly
    IDEA a whiteboard at the gym: today's day, how you feel, the four lifts
    PICTURE the workout itself: big set rows you tap through
    COLOUR white or near-black ground, court orange for action, blue for selection
-   TYPE Barlow Condensed for numbers and titles, Barlow for text
+   TYPE system fonts only (no web fonts): condensed system face for numbers and titles
    LAYOUT one column, bottom tabs, sticky rest timer */
 :root{color-scheme:light;--bg:#ffffff;--ink:#141414;--mut:#5b5b5b;--line:#e3e3e3;--panel:#f4f4f4;--blue:#1f4bff;--onblue:#fff;--acc:#ff5a1f;--ok:#0f7a4a;--warn:#a3360b}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0e0f;--ink:#f2f2f2;--mut:#a9a9ae;--line:#2d2d31;--panel:#1a1a1d;--blue:#5ea2ff;--onblue:#0b0b0b;--ok:#5fd39a;--warn:#ffab85}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0e0e0f;--ink:#f2f2f2;--mut:#a9a9ae;--line:#2d2d31;--panel:#1a1a1d;--blue:#5ea2ff;--onblue:#0b0b0b;--ok:#5fd39a;--warn:#ffab85}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s ease,background-color .15s ease}
 @media(prefers-reduced-motion:no-preference){button:active:not(:disabled){transform:scale(.97)}}
 @media(hover:hover){.btn:hover{filter:brightness(1.05)}.btn.ghost:hover,.tick:hover,.wchip:hover,.sw2:hover,.howbtn:hover{border-color:var(--mut)}}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 main{flex:1;overflow-y:auto;padding:16px max(16px,env(safe-area-inset-left)) 24px;padding-top:max(16px,env(safe-area-inset-top));max-width:640px;width:100%;margin:0 auto}
-h1{font:700 40px/1.02 'Barlow Condensed',sans-serif;margin:4px 0 2px}
-h2{font:700 26px/1.1 'Barlow Condensed',sans-serif;margin:0}
+h1{font:700 40px/1.02 'Avenir Next Condensed','Arial Narrow',system-ui,sans-serif;margin:4px 0 2px}
+h2{font:700 26px/1.1 'Avenir Next Condensed','Arial Narrow',system-ui,sans-serif;margin:0}
 .mut{color:var(--mut);font-size:14px}
 .card{background:var(--panel);border-radius:16px;padding:14px;margin:12px 0}
 .feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .feel button{min-height:76px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:8px;text-align:left}
-.feel button b{display:block;font:700 clamp(17px,5.4vw,22px) 'Barlow Condensed',sans-serif}
+.feel button b{display:block;font:700 clamp(17px,5.4vw,22px) 'Avenir Next Condensed','Arial Narrow',system-ui,sans-serif}
 @media(max-width:360px){.feel button{padding:8px 6px}}
 .feel button small{display:block;color:var(--mut);font-size:13px;line-height:1.25}
 .feel button.on{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
@@ -60,16 +60,16 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .cue{font-size:14px;margin:4px 0 8px}
 .tip{font-size:14px;color:var(--ok);margin:0 0 8px}
 .set{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 56px;gap:8px;align-items:center;padding:6px 0}
-.set .n{font:700 20px 'Barlow Condensed',sans-serif;color:var(--mut)}
+.set .n{font:700 20px 'Avenir Next Condensed','Arial Narrow',system-ui,sans-serif;color:var(--mut)}
 .num{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .num button{width:36px;min-height:44px;border:0;background:none;font-size:20px;color:var(--mut);flex:none}
-.num input{width:100%;border:0;background:none;text-align:center;font:600 18px Barlow,sans-serif;min-height:44px;padding:0}
+.num input{width:100%;border:0;background:none;text-align:center;font:600 18px system-ui,-apple-system,sans-serif;min-height:44px;padding:0}
 .num label{display:none}
 .tick{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600}
 .tick.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 1px 4px;margin:4px 0 0;position:relative}
 .chips::-webkit-scrollbar{display:none}
-.wchip{flex:none;min-width:56px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:600 17px Barlow,sans-serif}
+.wchip{flex:none;min-width:56px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:600 17px system-ui,-apple-system,sans-serif}
 .wchip.mid{border-color:var(--ink)}
 .wchip.on{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
 .plate{font-size:13px;color:var(--mut);margin:2px 0 6px}
@@ -95,16 +95,16 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .rest[hidden]{display:none}
 @media(max-height:620px){.today .feel small{display:none}.today .feel button{min-height:52px}}
 .rest{position:sticky;bottom:0;background:var(--ink);color:var(--bg);padding:10px 16px;display:flex;align-items:center;gap:10px}
-.rest b{font:700 30px 'Barlow Condensed',sans-serif;min-width:3em}
+.rest b{font:700 30px 'Avenir Next Condensed','Arial Narrow',system-ui,sans-serif;min-width:3em}
 .rest button{min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid currentColor;background:none;color:inherit}
 .rest .grow{flex:1;font-size:14px}
 nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{border:0;background:none;min-height:54px;color:var(--mut);font-weight:500}
 nav.tabs button.on{color:var(--ink);font-weight:600;box-shadow:inset 0 3px 0 var(--acc)}
-.big{font:700 clamp(44px,14vw,64px)/1 'Barlow Condensed',sans-serif}
+.big{font:700 clamp(44px,14vw,64px)/1 'Avenir Next Condensed','Arial Narrow',system-ui,sans-serif}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .stats div{background:var(--panel);border-radius:14px;padding:10px}
-.stats b{display:block;font:700 30px/1.05 'Barlow Condensed',sans-serif}
+.stats b{display:block;font:700 30px/1.05 'Avenir Next Condensed','Arial Narrow',system-ui,sans-serif}
 .stats span{font-size:13px;color:var(--mut)}
 .fld{margin:12px 0}.fld>label{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}
 .fld input,textarea{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;font-size:16px}
@@ -128,7 +128,7 @@ textarea{min-height:90px}
 <nav class="tabs" id="tabs"></nav>
 <script>
 {
-const VERSION='0.7.0';
+const VERSION='0.8.0';
 const REPO='https://github.com/dannywang94/workout-tracker';
 const EX={
  bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2','Dumbbell_Floor_Press'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb','Barbell_Bench_Press_-_Medium_Grip'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb','Barbell_Bench_Press_-_Medium_Grip']]},
@@ -150,19 +150,40 @@ const nearest=(arr,x)=>arr.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
 function conv(w,from,to,vi){if(from===to)return r5(w*(vi===0?.7:vi===2?.85:1));if(from==='bb'&&to==='db2')return r5(w*.35);if(from==='db2'&&to==='bb')return nearest(BAR,w/.35);if(to==='db1')return r5(from==='bb'?w*.5:w);return r5(w)}
 function plates(w){w=+w;if(!w)return'';if(w<45)return'Under bar weight';if(w===45)return'Empty bar';let side=(w-45)/2;const out=[];for(const p of [45,35,25,10,5,2.5]){while(side>=p-1e-9){out.push(p);side-=p}}return`45 bar + ${out.join(' + ')} / side${side>0.01?' (approx.)':''}`}
 const blank=()=>({v:1,next:0,feel:'normal',bw:170,log:[],cur:null,notes:[],cal:[],hoops:[],tab:'today'});
-let S=blank(),storeOK=true,locked=false,kept=false;
+let S=blank(),storeOK=true,locked=false,kept=false,skipped=0;
 // Saved data we can't read is copied aside before anything writes over it. If the copy fails, never write.
 const BAD='workout-tracker-unreadable';
+// Everything read from storage or a pasted backup is checked before use. Entries that fail are left out of the app but
+// the untouched original is copied aside first, so nothing is lost.
+const fin=x=>typeof x==='number'&&isFinite(x),rng=(x,a,b)=>fin(x)&&x>=a&&x<=b,numStr=x=>fin(x)||(typeof x==='string'&&/^\d{0,6}(\.\d{0,3})?$/.test(x));
+function okEntry(l,done){if(!l||typeof l!=='object'||!(l.day===0||l.day===1)||!FEEL[l.feel]||(l.start!=null&&!fin(l.start))||!Array.isArray(l.ex)||l.ex.length>20)return false;
+ if(!l.ex.every(e=>e&&typeof e==='object'&&Object.prototype.hasOwnProperty.call(EX,e.id)&&Number.isInteger(e.vi)&&e.vi>=0&&e.vi<EX[e.id].v.length&&FEEL[e.feel]&&Array.isArray(e.sets)&&e.sets.length>0&&e.sets.length<=12&&e.sets.every(t=>t&&typeof t==='object'&&numStr(t.w==null?'':t.w)&&numStr(t.r==null?'':t.r)&&typeof t.done==='boolean')))return false;
+ return !done||(rng(l.end,0,4e12)&&rng(l.min,0,1440)&&rng(l.kcal,0,10000)&&(l.watch==null||rng(l.watch,0,5000)))}
+function okHoops(h){return h&&typeof h==='object'&&fin(h.at)&&rng(h.min,0,1440)&&rng(h.kcal,0,10000)&&typeof h.full==='boolean'&&(h.ladder==null||(Number.isInteger(h.ladder)&&h.ladder>=1&&h.ladder<=5))&&(h.pressure==null||(Number.isInteger(h.pressure)&&h.pressure>=0&&h.pressure<=7))&&(h.winners==null||(Number.isInteger(h.winners)&&h.winners>=0&&h.winners<=10))&&(h.effort==null||['easy','solid','allout'].includes(h.effort))&&(h.watch==null||rng(h.watch,0,5000))}
+function clean(o){const r=blank();let bad=0;const arr=(k,ok,max)=>{const a=Array.isArray(o[k])?o[k]:[];if(!Array.isArray(o[k])&&o[k]!==undefined)bad++;r[k]=a.filter(x=>ok(x)||(bad++,false)).slice(-max)};
+ Object.keys(o).forEach(k=>{if(k==='__proto__'||k==='constructor'||k==='prototype')bad++;else if(!(k in r))r[k]=o[k]});
+ r.v=1;
+ [['next',x=>x===0||x===1],['feel',x=>!!FEEL[x]],['bw',x=>rng(x,30,700)],['tab',x=>['today','hoops','history','settings'].includes(x)]].forEach(([k,f])=>{if(o[k]!==undefined){if(f(o[k]))r[k]=o[k];else bad++}});
+ arr('log',l=>okEntry(l,true),2000);arr('hoops',okHoops,2000);
+ arr('notes',n=>n&&typeof n==='object'&&typeof n.t==='string'&&n.t.length<=5000&&fin(n.at)&&(n.sent==null||fin(n.sent)),500);
+ arr('cal',c=>c&&typeof c==='object'&&rng(c.est,1,10000)&&rng(c.watch,1,10000)&&rng(c.min,0,1440),500);
+ if(o.cur==null)r.cur=null;else if(okEntry(o.cur,false))r.cur=o.cur;else{r.cur=null;bad++}
+ if(o.summary==null)delete r.summary;else if(okEntry(o.summary,true))r.summary=o.summary;else{delete r.summary;bad++}
+ if(o.hoopsVoice!=null){if(typeof o.hoopsVoice==='string'&&o.hoopsVoice.length<=300)r.hoopsVoice=o.hoopsVoice;else{delete r.hoopsVoice;bad++}}
+ return{s:r,bad}}
+function bak(raw){locked=true;const old=localStorage.getItem(BAD);if(old!==raw)localStorage.setItem(old===null?BAD:`${BAD}-${Date.now()}`,raw);locked=false}
 try{const raw=localStorage.getItem('workout-tracker');let s=null;try{s=JSON.parse(raw)}catch(e){}
- if(s&&s.v)S=Object.assign(blank(),s);
- else if(raw!==null){locked=true;const old=localStorage.getItem(BAD);if(old!==raw)localStorage.setItem(old===null?BAD:`${BAD}-${Date.now()}`,raw);locked=false}}catch(e){storeOK=false}
+ if(s&&typeof s==='object'&&!Array.isArray(s)&&s.v){const c=clean(s);if(c.bad){bak(raw);skipped=c.bad}S=c.s}
+ else if(raw!==null)bak(raw)}catch(e){storeOK=false}
 try{for(let i=0;i<localStorage.length;i++)if(localStorage.key(i).startsWith(BAD))kept=true}catch(e){}
 if(!Array.isArray(S.hoops))S.hoops=[];
 S.tab=S.cur?'today':S.tab||'today';S.err='';
 const save=()=>{if(locked)return;try{localStorage.setItem('workout-tracker',JSON.stringify(S))}catch(e){storeOK=false}};
 const $=id=>document.getElementById(id);
+function oops(){if($('oops'))return;const d=document.createElement('div');d.id='oops';d.setAttribute('role','alert');d.className='err';d.style.cssText='margin:8px 12px';d.textContent='Something went wrong. Your saved data is safe. Close and reopen the app.';const m=$('main');if(m&&m.parentNode)m.parentNode.insertBefore(d,m)}
+window.addEventListener('error',oops);window.addEventListener('unhandledrejection',oops);
 const r5=x=>Math.max(0,Math.round(x/5)*5);
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function last(id,vi){for(let i=S.log.length-1;i>=0;i--){const e=S.log[i].ex.find(x=>x.id===id&&x.vi===vi&&x.sets.some(s=>s.done));if(e)return{e,s:S.log[i]}}return null}
 function plan(id,feel,vi){const F=FEEL[feel],L=last(id,vi),Ln=last(id,1);let w=null,tip='';
  if(L){const ws=L.e.sets.filter(s=>s.done).map(s=>+s.w||0),top=Math.max(...ws);const hit=L.e.sets.filter(s=>s.done).every(s=>+s.r>=FEEL[L.e.feel||'normal'].hi);
@@ -205,7 +226,7 @@ function vToday(){
  <div class="card exl">${day.ex.map(id=>{const vi=F.v,p=plan(id,S.feel,vi);return`<div class="li"><span>${EX[id].v[vi][0]}</span><span>${p.sets} × ${F.lo}-${F.hi}${p.w?` · ${p.w} ${UNIT(id,vi)}`:''}</span></div>`}).join('')}
  <p class="mut" style="margin:6px 0 0">About ${estKcal(day.ex.length*p_minutes(S.feel),S.feel)} kcal estimated · goal 400</p></div>
  ${kept?'<p class="err small" style="margin:0;line-height:1.25">Your earlier data couldn\u2019t be read. A copy is kept on this phone, so don\u2019t clear website data. Leave a note in Settings.</p>':''}
- ${storeOK&&!locked?'':'<p class="err" style="margin:0">This browser isn\u2019t saving data. Use Settings → Export after each workout.</p>'}
+ ${skipped?'<p class="err" style="margin:0">Some saved items could not be read and were skipped. A copy of your original data is kept on this phone.</p>':''}${storeOK&&!locked?'':'<p class="err" style="margin:0">This browser isn\u2019t saving data. Use Settings → Export after each workout.</p>'}
  <button class="btn" data-a="start">Start ${day.n}</button></div>`}
 function p_minutes(feel){const F=FEEL[feel];return F.sets*(0.75+F.rest/60)}
 function vWorkout(){const c=S.cur,day=DAYS[c.day],mins=Math.round((Date.now()-c.start)/60000);
@@ -262,7 +283,7 @@ function vSettings(){return`<h1>Settings</h1>
  <div class="card"><b>Next up</b><div class="seg">${DAYS.map((d,k)=>`<button class="${S.next===k?'on':''}" data-a="next" data-v="${k}">${d.n}</button>`).join('')}</div></div>
  <div class="card"><b>Note for the next build</b><p class="mut" style="margin:2px 0 8px">Anything that felt off or that you want changed.</p><textarea id="note" aria-label="Feedback note"></textarea><button class="btn ghost" data-a="note">Save note</button>${S.notes.length?S.notes.slice().reverse().map(n=>`<div class="li"><span>${esc(n.t)}</span><span>${n.sent?'Sent · ':''}${new Date(n.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div>`).join('')+sendLink()+'<button class="btn ghost" data-a="copynotes">Copy notes</button>':''}</div>
  <div class="card"><b>Backup</b><p class="mut" style="margin:2px 0 8px">Copy your data and keep it somewhere safe, or paste a backup to restore.</p><button class="btn ghost" data-a="export">Copy backup</button><textarea id="imp" placeholder="Paste a backup here" aria-label="Backup to restore"></textarea><button class="btn ghost" data-a="import">Restore backup</button></div>
- ${S.msg?`<p class="tip">${esc(S.msg)}</p>`:''}${S.err?`<p class="err">${esc(S.err)}</p>`:''}<p class="mut small">Version ${VERSION} · Exercise photos: free-exercise-db, public domain</p>`}
+ ${S.msg?`<p class="tip">${esc(S.msg)}</p>`:''}${S.err?`<p class="err">${esc(S.err)}</p>`:''}<div class="card"><b>Privacy and safety</b><p class="mut small" style="margin:4px 0 0">Everything stays on this phone. There are no accounts, no tracking and no data sent anywhere (the optional feedback button opens a GitHub page you review first). Calorie numbers are rough estimates. This app is not medical advice; check with a doctor before starting an exercise program, and stop if something hurts.</p></div><p class="mut small">Version ${VERSION} · Exercise photos: free-exercise-db, public domain</p>`}
 let restT=null,restEnd=0;
 function startRest(sec){restEnd=Date.now()+sec*1000;$('rest').hidden=false;clearInterval(restT);restT=setInterval(drawRest,250);drawRest()}
 function drawRest(){const left=Math.ceil((restEnd-Date.now())/1000);if(left<=0){clearInterval(restT);$('rest').innerHTML='<b>Go</b><span class="grow">Rest over: next set</span><button data-a="restx">Close</button>';try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}return}
@@ -380,7 +401,7 @@ function vHoops(){if(H&&H.done)return hResults();if(H)return hRun();
  (ok?'':'<p class="err">'+esc(S.err||'This browser can’t speak. Open the app in Safari or from your home screen.')+'</p>')+
  '<button class="btn" data-a="hp-start"'+(ok?'':' disabled')+'>Start Opening Night</button>'+(au?'':'<button class="btn ghost" data-a="hp-test"'+(ok?'':' disabled')+'>Test voice</button>')+
  (au?'<p class="mut small">The music is built into the workout, so you don\u2019t need Spotify. Starting it may pause whatever else is playing.</p>':'<p class="mut small">Want music? Start your playlist in Spotify first, then come back here and tap Start. Your music should dip while the coach talks. This app can\u2019t control Spotify itself.</p>')+
- '<p class="mut small">Test with your earbuds in first. Keep the screen on while you play; iPhone can stop web audio when it locks.</p>'}
+ '<p class="mut small">Warm up, keep your space clear and stop if anything hurts. Not medical advice.</p><p class="mut small">Test with your earbuds in first. Keep the screen on while you play; iPhone can stop web audio when it locks.</p>'}
 function hVoiceUI(){const all=hVoices(),cur=hVoice();if(!all.length)return'';const good=all.some(v=>/premium|enhanced|siri/i.test(v.name+' '+(v.voiceURI||'')));
  return'<div class="fld"><label for="hvoice">Coach voice</label><select id="hvoice" class="sel">'+all.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(cur&&cur.voiceURI===v.voiceURI?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select>'+(good?'':'<p class="mut small" style="margin:6px 0 0">Only basic voices found. For a more natural one, search Settings for "Voices" and download an Enhanced or Premium English voice. Safari doesn\u2019t always list them.</p>')+'</div>'}
 function hRun(){const c=H.plan.blocks[hBlock(hEl())];
@@ -424,7 +445,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='copynotes'){copy(S.notes.map(n=>`- ${new Date(n.at).toISOString().slice(0,10)}: ${n.t}`).join('\n'),'Notes copied.');return}
  else if(a.slice(0,3)==='hp-'){hoopsAct(a,b)}
  else if(a==='export'){copy(JSON.stringify({app:'workout-tracker',version:VERSION,data:Object.assign({},S,{cur:null,summary:null,tab:'today'})}),'Backup copied. Paste it into a note or email to yourself.');return}
- else if(a==='import'){try{const o=JSON.parse($('imp').value);if(!o.data||!Array.isArray(o.data.log))throw 0;S=Object.assign(blank(),o.data);S.tab='settings';S.msg=`Restored ${S.log.length} workouts.`}catch(err){S.err='That doesn’t look like a backup from this app.'}}
+ else if(a==='import'){try{const txt=$('imp').value;if(txt.length>3e6)throw 0;const o=JSON.parse(txt);if(!o||typeof o!=='object'||!o.data||typeof o.data!=='object'||!Array.isArray(o.data.log))throw 0;const c=clean(o.data);try{localStorage.setItem('workout-tracker-before-import',JSON.stringify(S))}catch(e){}S=Object.assign(c.s,{tab:'settings'});S.msg=`Restored ${S.log.length} workouts${S.hoops.length?` and ${S.hoops.length} Hoops sessions`:''}.${c.bad?` ${c.bad} unreadable item${c.bad>1?'s were':' was'} skipped.`:''} Your previous data was kept aside first.`}catch(err){S.err='That doesn\u2019t look like a backup from this app.'}}
  render();
  if(a==='done'||a==='adj')return;
 });
