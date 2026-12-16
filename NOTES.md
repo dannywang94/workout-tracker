@@ -27,7 +27,14 @@
 - Settings has "Send to GitHub": opens a pre-filled new issue (label `feedback`) with the notes not sent yet. You still tap Submit on GitHub.
 - Notes are marked "Sent" when the link is tapped (the app can't know whether the issue was submitted), so "Send again" stays available. The repo is public, so issues are too.
 
+## 2026-12-16 · v0.4.1 · switching mid-exercise keeps your sets
+- Changing version after some Done sets leaves them on their own card ("Done before you switched"); the new version gets only the sets still to do. Switching back brings them in again.
+- Changing effort keeps Done sets and anything you typed or picked; if you had only tapped Done, the remaining sets follow the new effort (so Recover lowers the weight).
+- Finish with nothing marked Done no longer logs a workout or flips the day.
+- Saved data that can't be read is copied to `workout-tracker-unreadable` before anything is written; if the copy fails, nothing is written.
+
 ## Next
 1. Confirm the Pages deploy works on iPhone and the home-screen icon installs.
 2. Try "Send to GitHub" on the iPhone home-screen app.
 3. Polish from real use.
+4. Sets done before an effort change are saved under the new effort, so the next Recover session can suggest the full weight rather than 80%, and the next +5 suggestion can use a different rep target.
