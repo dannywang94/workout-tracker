@@ -128,7 +128,7 @@ textarea{min-height:90px}
 <nav class="tabs" id="tabs"></nav>
 <script>
 {
-const VERSION='0.5.1';
+const VERSION='0.6.0';
 const REPO='https://github.com/dannywang94/workout-tracker';
 const EX={
  bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2','Dumbbell_Floor_Press'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb','Barbell_Bench_Press_-_Medium_Grip'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb','Barbell_Bench_Press_-_Medium_Grip']]},
@@ -324,29 +324,40 @@ function hVoices(){try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(
 const vScore=v=>{const k=v.name+' '+(v.voiceURI||'');return(/premium/i.test(k)?30:/enhanced/i.test(k)?20:0)+(/siri/i.test(k)?25:0)+(/^(Ava|Zoe|Evan|Nathan|Allison|Susan|Tom|Samantha|Daniel|Karen|Moira|Tessa|Alex|Aaron|Nicky)\b/.test(v.name)?8:0)+(/^en[-_](US|CA)/i.test(v.lang)?3:0)+(v.localService?1:0)};
 function hVoice(){const all=hVoices(),pick=S.hoopsVoice&&all.find(v=>v.voiceURI===S.hoopsVoice);return pick||all.slice().sort((a,b)=>vScore(b)-vScore(a))[0]||null}
 function say(t,cut,rp){if(!hasSpeech())return;try{if(cut)speechSynthesis.cancel();const v=hVoice(),r=rp||[1.05,1.05];(t.match(/[^.!?]+[.!?]*/g)||[t]).forEach(x=>{x=x.trim();if(!x)return;const u=new SpeechSynthesisUtterance(x);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=r[0];u.pitch=r[1];speechSynthesis.speak(u)})}catch(e){}}
-function hMix(){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}}
+function hMix(audio){try{if(navigator.audioSession)navigator.audioSession.type=audio?'playback':'ambient'}catch(e){}}
+const HSRC='hoops-opening-night.mp3';let HAOK;
+function hProbe(){if(HAOK!==undefined)return;HAOK=null;try{if(typeof fetch!=='function'||typeof Audio!=='function'){HAOK=false;return}fetch(HSRC,{method:'HEAD'}).then(r=>{HAOK=!!r.ok;if(HAOK&&!H&&S.tab==='hoops')render()}).catch(()=>{HAOK=false})}catch(e){HAOK=false}}
 function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}return AC}
 function tone(f,d,v,ty){try{const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),n=a.currentTime;o.type=ty||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.2,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(a.destination);o.start(n);o.stop(n+d)}catch(e){}}
 function clap(){try{const a=ac();if(!a)return;const len=Math.floor(a.sampleRate*.08),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;g.gain.value=.8;s.connect(g);g.connect(a.destination);s.start()}catch(e){}}
-const hEl=()=>H?(H.base+(H.paused?0:Date.now()-H.since))/1000:0;
+const hEl=()=>H?(H.a?(H.a.currentTime||0):(H.base+(H.paused?0:Date.now()-H.since))/1000):0;
 function hBlock(el){const b=H.plan.blocks;let k=b.length-1;while(k>0&&b[k].t>el)k--;return k}
 async function hWake(){try{if(navigator.wakeLock&&H&&!H.wl)H.wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function hRelease(){try{H&&H.wl&&H.wl.release()}catch(e){}if(H)H.wl=null}
-function hStart(){hMix();H={plan:hoopsPlan(S.hoops[S.hoops.length-1]),i:0,base:0,since:Date.now(),paused:false,done:false,wl:null,confirm:false};ac();hWake();H.timer=setInterval(hoopsTick,250);hoopsTick()}
+function hStart(){const au=HAOK===true;hMix(au);H={plan:hoopsPlan(S.hoops[S.hoops.length-1]),i:0,base:0,since:Date.now(),paused:false,done:false,wl:null,confirm:false,a:null};if(au)hAudio();else ac();hWake();H.timer=setInterval(hoopsTick,250);hoopsTick()}
+function hAudio(){try{const a=new Audio(HSRC);a.preload='auto';H.a=a;
+ a.addEventListener('ended',()=>{if(H&&H.a===a&&!H.done){hEnd();render()}});
+ a.addEventListener('error',()=>hFallback(a));
+ a.addEventListener('pause',()=>{if(H&&H.a===a&&!H.done&&!a.ended&&!H.paused){H.paused=true;if(S.tab==='hoops')render()}});
+ a.addEventListener('play',()=>{if(H&&H.a===a&&!H.done&&H.paused){H.paused=false;if(S.tab==='hoops')render()}});
+ const pr=a.play();if(pr&&pr.catch)pr.catch(()=>hFallback(a));
+ try{const ms=navigator.mediaSession;if(ms){ms.metadata=new MediaMetadata({title:'Opening Night',artist:'Hoops'});ms.setActionHandler('play',()=>{if(H&&H.a&&H.paused)hoopsAct('hp-pause')});ms.setActionHandler('pause',()=>{if(H&&H.a&&!H.paused)hoopsAct('hp-pause')})}}catch(e){}
+}catch(e){H.a=null;hFallback(null)}}
+function hFallback(a){if(!H||H.done||(a&&H.a!==a)||(H.a&&H.a.currentTime>2))return;if(H.a){try{H.a.pause()}catch(e){}H.a=null}HAOK=false;if(!hasSpeech()){hClear();S.err='The workout audio could not be loaded. Check your connection and try again.';render();return}hMix(false);ac();H.base=0;H.since=Date.now();H.i=0;H.paused=false;hoopsTick();if(S.tab==='hoops')render()}
 function hFire(c){if(c.chime){tone(660,.22);setTimeout(()=>tone(880,.3),130)}else if(c.clap)clap();else if(c.buzz)tone(220,.5,.3,'square');else if(c.say)say(c.say,c.cut,c.rp)}
 function hoopsTick(){if(!H||H.paused||H.done)return;const el=hEl(),P=H.plan;
- while(H.i<P.cues.length&&P.cues[H.i].t<=el){const c=P.cues[H.i++];if(c.t<el-20)continue;hFire(c)}
- if(el>=P.total){hEnd();render();return}
+ if(!H.a)while(H.i<P.cues.length&&P.cues[H.i].t<=el){const c=P.cues[H.i++];if(c.t<el-20)continue;hFire(c)}
+ if(el>=P.total||(H.a&&H.a.ended)){hEnd();render();return}
  hDraw(el)}
 function hDraw(el){if(!$('h-name'))return;const b=H.plan.blocks,k=hBlock(el),c=b[k];$('h-name').textContent=c.name;$('h-left').textContent=mmss(Math.max(0,Math.ceil(c.t+c.len-el)));$('h-next').textContent=b[k+1]?'Next: '+b[k+1].name:'Last block';$('h-total').textContent=mmss(Math.max(0,Math.ceil(H.plan.total-el)))+' left in total';$('h-bar').style.width=Math.min(100,el/H.plan.total*100)+'%'}
-function hEnd(){if(!H||H.done)return;const el=Math.min(hEl(),H.plan.total);H.done=true;H.early=el<H.plan.total-5;clearInterval(H.timer);hRelease();if(H.early){try{speechSynthesis.cancel()}catch(e){}}H.min=Math.max(1,Math.round(el/60));H.kcal=Math.round(6*(S.bw/2.2046)*(H.min/60));H.res={ladder:null,pressure:null,winners:null}}
-function hClear(){if(H){clearInterval(H.timer);hRelease()}H=null;try{speechSynthesis.cancel()}catch(e){}}
+function hEnd(){if(!H||H.done)return;const el=Math.min(hEl(),H.plan.total);H.done=true;H.early=el<H.plan.total-5;clearInterval(H.timer);hRelease();if(H.a){try{H.a.pause()}catch(e){}}if(H.early){try{speechSynthesis.cancel()}catch(e){}}H.min=Math.max(1,Math.round(el/60));H.kcal=Math.round(6*(S.bw/2.2046)*(H.min/60));H.res={ladder:null,pressure:null,winners:null}}
+function hClear(){if(H){clearInterval(H.timer);hRelease();if(H.a){try{H.a.pause()}catch(e){}}}H=null;try{speechSynthesis.cancel()}catch(e){}}
 function hoopsAct(a,b){if(a!=='hp-end'&&H)H.confirm=false;
- if(a==='hp-start'){if(!H&&hasSpeech())hStart()}
+ if(a==='hp-start'){if(!H&&(HAOK===true||hasSpeech()))hStart()}
  else if(a==='hp-test'){hMix();ac();say('Opening night. Can you hear me? Let\u2019s go.',1,[1.08,1.08]);tone(660,.22)}
  else if(!H)return;
- else if(a==='hp-pause'){if(H.paused){H.paused=false;H.since=Date.now();hWake()}else{H.base+=Date.now()-H.since;H.paused=true;try{speechSynthesis.cancel()}catch(e){}}}
- else if(a==='hp-skip'){const el=hEl(),bl=H.plan.blocks,k=hBlock(el);if(bl[k+1]){const to=bl[k+1].t,i=H.plan.cues.findIndex(c=>c.t>=to);H.base+=(to-el)*1000;H.i=i<0?H.plan.cues.length:i;try{speechSynthesis.cancel()}catch(e){}}else hEnd()}
+ else if(a==='hp-pause'){if(H.a){if(H.paused){H.paused=false;hWake();try{const r=H.a.play();if(r&&r.catch)r.catch(()=>{})}catch(e){}}else{H.paused=true;try{H.a.pause()}catch(e){}}}else if(H.paused){H.paused=false;H.since=Date.now();hWake()}else{H.base+=Date.now()-H.since;H.paused=true;try{speechSynthesis.cancel()}catch(e){}}}
+ else if(a==='hp-skip'){const el=hEl(),bl=H.plan.blocks,k=hBlock(el);if(bl[k+1]){const to=bl[k+1].t,i=H.plan.cues.findIndex(c=>c.t>=to);if(H.a)H.a.currentTime=to;else{H.base+=(to-el)*1000;H.i=i<0?H.plan.cues.length:i;try{speechSynthesis.cancel()}catch(e){}}}else hEnd()}
  else if(a==='hp-end'){if(H.confirm)hEnd();else H.confirm=true}
  else if(a==='hp-pick'){const k=b.dataset.k,v=+b.dataset.v;H.res[k]=H.res[k]===v?null:v}
  else if(a==='hp-save'){if(H.done){S.hoops.push(Object.assign({id:'opening-night',at:Date.now(),min:H.min,kcal:H.kcal,full:!H.early},H.res));hClear()}}
@@ -355,14 +366,14 @@ document.addEventListener('change',e=>{if(e.target.id==='hvoice'){S.hoopsVoice=e
 try{if(hasSpeech())speechSynthesis.addEventListener('voiceschanged',()=>{if(!H&&S.tab==='hoops')render()})}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(H&&!H.done&&!H.paused&&document.visibilityState==='visible'){H.wl=null;hWake();hoopsTick()}});
 function vHoops(){if(H&&H.done)return hResults();if(H)return hRun();
- const L=S.hoops[S.hoops.length-1],ok=hasSpeech();
+ hProbe();const L=S.hoops[S.hoops.length-1],au=HAOK===true,ok=au||hasSpeech();
  return'<h1>Hoops</h1><p class="mut" style="margin:0">Audio workout. Earbuds in, eyes off the screen.</p>'+
  '<div class="card"><b>Opening Night</b><p class="mut" style="margin:2px 0 0">About 25 min, beginner to intermediate. A ball, a hoop and a little space. Ladder, layups, free throws and ten game-winners, with sprints built into every drill.</p></div>'+
  (L?'<div class="card"><div class="li" style="border:0;padding:0"><span>Last time</span><span>'+new Date(L.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</span></div><div class="stats"><div><b>'+nv(L.ladder)+'</b><span>Ladder spot</span></div><div><b>'+nv(L.pressure)+'</b><span>Pressure score</span></div><div><b>'+nv(L.winners)+'</b><span>Game-winners</span></div></div></div>':'')+
- (ok?hVoiceUI():'')+
- (ok?'':'<p class="err">This browser can’t speak. Open the app in Safari or from your home screen.</p>')+
- '<button class="btn" data-a="hp-start"'+(ok?'':' disabled')+'>Start Opening Night</button><button class="btn ghost" data-a="hp-test"'+(ok?'':' disabled')+'>Test voice</button>'+
- '<p class="mut small">Want music? Start your playlist in Spotify first, then come back here and tap Start. Your music should dip while the coach talks. This app can\u2019t control Spotify itself.</p>'+
+ (au?'<p class="mut small" style="margin:0">Coach Liam, recorded, with music built in.</p>':ok?hVoiceUI():'')+
+ (ok?'':'<p class="err">'+esc(S.err||'This browser can’t speak. Open the app in Safari or from your home screen.')+'</p>')+
+ '<button class="btn" data-a="hp-start"'+(ok?'':' disabled')+'>Start Opening Night</button>'+(au?'':'<button class="btn ghost" data-a="hp-test"'+(ok?'':' disabled')+'>Test voice</button>')+
+ (au?'<p class="mut small">The music is built into the workout, so you don\u2019t need Spotify. Starting it may pause whatever else is playing.</p>':'<p class="mut small">Want music? Start your playlist in Spotify first, then come back here and tap Start. Your music should dip while the coach talks. This app can\u2019t control Spotify itself.</p>')+
  '<p class="mut small">Test with your earbuds in first. Keep the screen on while you play; iPhone can stop web audio when it locks.</p>'}
 function hVoiceUI(){const all=hVoices(),cur=hVoice();if(!all.length)return'';const good=all.some(v=>/premium|enhanced|siri/i.test(v.name+' '+(v.voiceURI||'')));
  return'<div class="fld"><label for="hvoice">Coach voice</label><select id="hvoice" class="sel">'+all.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(cur&&cur.voiceURI===v.voiceURI?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select>'+(good?'':'<p class="mut small" style="margin:6px 0 0">Only basic voices found. For a more natural one, search Settings for "Voices" and download an Enhanced or Premium English voice. Safari doesn\u2019t always list them.</p>')+'</div>'}

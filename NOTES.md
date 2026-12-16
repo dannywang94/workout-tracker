@@ -55,3 +55,13 @@
 5. Try Opening Night on the iPhone with earbuds: voice level, timing against the drills, whether the screen stays on. Tell us what to retime.
 6. Hoops idea: show Hoops sessions in History; more scripted sessions (game two) once the first feels right.
 7. Natural voice: generate the script as audio files (neural voice), add a music bed baked in or ducked, and play them instead of device speech. Needs a way to generate the audio and a decision on Spotify mixing, since playing audio files may pause Spotify on iPhone.
+
+
+## v0.6.0 - Hoops plays the recorded session
+- New `hoops-opening-night.mp3` (24:45, mono 64 kbps, ~11.9 MB): 47 ElevenLabs clips (voice Liam, eleven_v4) placed on the Hoops timeline, a synthesised music bed that ducks under the voice, claps, chimes and buzzers.
+- The Hoops tab probes for the file; if it is there it plays it as one audio track and uses the audio position as the clock (pause, skip block, end, results all work). If the file is missing or blocked it falls back to the phone-voice mode from v0.5.x.
+- The recorded track has no "last time you reached spot N" line.
+- `sw.js` no longer intercepts Range (media) requests, cache bumped to v3. Audio is streamed, not cached, so it needs signal.
+- Not verified on a real iPhone: lock-screen playback, whether starting the audio pauses Spotify, background behaviour.
+- Roadmap ideas (other sports, real coaches and players, iconic NBA moments) are in ROADMAP.md.
+- The clips are not in the repo; to rebuild the track the source clips and `assemble.py` are needed (kept outside the repo for now).
