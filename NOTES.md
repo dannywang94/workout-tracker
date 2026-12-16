@@ -106,3 +106,8 @@
 ## v0.9.1 - Coach only was silent
 - Coach only used the iOS `ambient` audio type, which obeys the silent switch and can be silent in a home-screen app, so the coach could not be heard. It now uses `playback` (always audible; starting it pauses Spotify). A new 'Other audio' choice, Mix (experimental), brings back `ambient`. Saved as `hoopsMix`.
 - The audio files themselves were checked and do contain the coach voice.
+
+## v0.9.2 - QA agent and two bugs it found
+- New `npm run qa` (`tools/qa.js`): checks version/notes match, assets and audio files exist, audio length and mono match the session table, session blocks are contiguous, design and safety rules from CLAUDE.md (no violet, `[hidden]` rule, CSP, no eval, no inline handlers, storage key), then five seeded random-click runs (400 clicks each with odd inputs) that must produce no JS errors and leave saved data that reloads cleanly. CI runs it after `npm test`.
+- `.claude/agents/qa.md` is the QA agent definition (run it with "use the qa agent"); `tools/layout-check.py` does the headless-Chrome layout check at the three phone sizes and is run by the agent when Playwright is installed.
+- Bugs found and fixed: typing a number like 1.2.3 or 0000000 was saved and made the in-progress workout unreadable on next launch (now cleaned to one dot, no leading zeros); typing a huge weight crashed the plate display (weight now capped at 1500, reps at 999, plates say "Too heavy to load"); a huge rep count was saved and then rejected on the next launch as "unreadable". Tests: `tests/qa-regressions.test.js`.

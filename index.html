@@ -129,7 +129,7 @@ textarea{min-height:90px}
 <nav class="tabs" id="tabs"></nav>
 <script>
 {
-const VERSION='0.9.1';
+const VERSION='0.9.2';
 const REPO='https://github.com/dannywang94/workout-tracker';
 const EX={
  bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2','Dumbbell_Floor_Press'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb','Barbell_Bench_Press_-_Medium_Grip'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb','Barbell_Bench_Press_-_Medium_Grip']]},
@@ -149,7 +149,7 @@ const EQ=(id,vi)=>EX[id].v[vi][2],W=(id,vi)=>EQ(id,vi)!=='bw',UNIT=(id,vi)=>EQ(i
 const startW=(id,vi)=>{const q=EQ(id,vi);return(START[q]&&START[q][id])||START.def[q]||45};
 const nearest=(arr,x)=>arr.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
 function conv(w,from,to,vi){if(from===to)return r5(w*(vi===0?.7:vi===2?.85:1));if(from==='bb'&&to==='db2')return r5(w*.35);if(from==='db2'&&to==='bb')return nearest(BAR,w/.35);if(to==='db1')return r5(from==='bb'?w*.5:w);return r5(w)}
-function plates(w){w=+w;if(!w)return'';if(w<45)return'Under bar weight';if(w===45)return'Empty bar';let side=(w-45)/2;const out=[];for(const p of [45,35,25,10,5,2.5]){while(side>=p-1e-9){out.push(p);side-=p}}return`45 bar + ${out.join(' + ')} / side${side>0.01?' (approx.)':''}`}
+function plates(w){w=+w;if(!w)return'';if(w>1500)return'Too heavy to load';if(w<45)return'Under bar weight';if(w===45)return'Empty bar';let side=(w-45)/2;const out=[];for(const p of [45,35,25,10,5,2.5]){while(side>=p-1e-9){out.push(p);side-=p}}return`45 bar + ${out.join(' + ')} / side${side>0.01?' (approx.)':''}`}
 const blank=()=>({v:1,next:0,feel:'normal',bw:170,log:[],cur:null,notes:[],cal:[],hoops:[],tab:'today'});
 let S=blank(),storeOK=true,locked=false,kept=false,skipped=0;
 // Saved data we can't read is copied aside before anything writes over it. If the copy fails, never write.
@@ -462,7 +462,7 @@ function hResults(){const row=(k,label,from,to)=>{let c='';for(let v=from;v<=to;
 function render(){$('tabs').innerHTML=[['today','Today'],['hoops','Hoops'],['history','History'],['settings','Settings']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('');
  $('main').innerHTML={today:vToday,hoops:vHoops,history:vHistory,settings:vSettings}[S.tab]();centreChips();if(H&&!H.done&&S.tab==='hoops')hDraw(hEl());save()}
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);S.msg=ok}catch(e){S.msg='';S.err='Copy was blocked. Long-press to select instead.';S.show=t}render()}
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f&&S.cur){const i=+t.dataset.i,j=+t.dataset.j,ex=S.cur.ex[i],st=ex.sets[j],v=t.value.replace(/[^\d.]/g,'');ex.t=true;if(t.dataset.f!=='w'){st[t.dataset.f]=v;save();return}if(j===active(ex)){fillFwd(ex,j,v);for(let k=j+1;k<ex.sets.length;k++){const el=$(`w-${i}-${k}`);if(el)el.value=ex.sets[k].w}}else{st.w=v;st.edited=true}const wq=$(`wq-${i}`);if(wq){wq.innerHTML=chipRow(ex,i);centreChips()}save()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f&&S.cur){const i=+t.dataset.i,j=+t.dataset.j,ex=S.cur.ex[i],st=ex.sets[j];const cap=t.dataset.f==='w'?1500:999;let v=t.value.replace(/[^\d.]/g,'');{const[a,...z]=v.split('.');v=a.replace(/^0+(?=\d)/,'').slice(0,6)+(z.length?'.'+z.join('').slice(0,3):'')}if(+v>cap)v=String(cap);if(t.value!==v)t.value=v;ex.t=true;if(t.dataset.f!=='w'){st[t.dataset.f]=v;save();return}if(j===active(ex)){fillFwd(ex,j,v);for(let k=j+1;k<ex.sets.length;k++){const el=$(`w-${i}-${k}`);if(el)el.value=ex.sets[k].w}}else{st.w=v;st.edited=true}const wq=$(`wq-${i}`);if(wq){wq.innerHTML=chipRow(ex,i);centreChips()}save()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j;
  if(a!=='cancel')S.confirm=false;if(!['export','copynotes'].includes(a)){S.msg='';S.err=''}
  const c=S.cur;
