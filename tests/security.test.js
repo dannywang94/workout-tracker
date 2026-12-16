@@ -58,7 +58,7 @@ test('deploy: CSP hash tool locks scripts to the exact inline script', () => {
   assert.ok(!/script-src[^;]*unsafe-inline/.test(out));
   const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'deploy.yml'), 'utf8');
   assert.match(wf, /csp-hash\.js _site\/index\.html/);
-  assert.match(wf, /hoops-opening-night\.mp3/);
+  assert.match(wf, /hoops-\*\.mp3/);
   // a changed script gets a different hash
   const f2 = path.join(dir, 'b.html'); fs.writeFileSync(f2, HTML.replace('const VERSION=', 'const VERSIONX=1;const VERSION='));
   execFileSync('node', [path.join(ROOT, 'tools', 'csp-hash.js'), f2]);

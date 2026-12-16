@@ -51,7 +51,7 @@ test('with the file available: recorded mode, no phone voice, no voice picker or
   await ready(env);
   assert.ok(!env.d.querySelector('[data-a=hp-test]'));
   assert.ok(!env.d.getElementById('hvoice'));
-  assert.match(env.d.getElementById('main').textContent, /Coach Liam, recorded/);
+  assert.match(env.d.getElementById('main').textContent, /Recorded coach with the music built in/);
   click(env.d, '[data-a=hp-start]');
   assert.strictEqual(env.audios.length, 1);
   assert.match(env.audios[0].src, /hoops-opening-night\.mp3$/);
@@ -156,7 +156,7 @@ test('a saved session shows as last time next visit and the data key is kept', a
 
 test('the deploy workflow publishes the session audio file', () => {
   const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'deploy.yml'), 'utf8');
-  assert.match(wf, /cp -r [^\n]*hoops-opening-night\.mp3/);
+  assert.match(wf, /cp -r [^\n]*hoops-\*\.mp3/);
 });
 
 // ---- calories: effort score, body weight, Apple Watch calibration, History

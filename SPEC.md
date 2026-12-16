@@ -20,3 +20,4 @@ Simple daily app for tracking two strength days, with easier and harder options 
 7. Hoops audio workout: scripted basketball session spoken through earbuds, timer driven, logs three numbers
 
 - Milestone 8: Hoops plays a pre-recorded session file (voice plus music bed), with the phone-voice mode as fallback. Longer-term ideas in ROADMAP.md.
+9. Hoops sessions: Quick 10 and Game 7 beside Opening Night, sound options (coach+music, coach only, light, beeps), spoken last-time recap, voice score entry on the results screen, per-session history and trend.

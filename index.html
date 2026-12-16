@@ -70,6 +70,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 1px 4px;margin:4px 0 0;position:relative}
 .chips::-webkit-scrollbar{display:none}
 .wchip{flex:none;min-width:56px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:600 17px system-ui,-apple-system,sans-serif}
+.chips.wrap{flex-wrap:wrap;overflow:visible}.chips.wrap .wchip{padding:0 12px;font-size:15px}
 .wchip.mid{border-color:var(--ink)}
 .wchip.on{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
 .plate{font-size:13px;color:var(--mut);margin:2px 0 6px}
@@ -128,7 +129,7 @@ textarea{min-height:90px}
 <nav class="tabs" id="tabs"></nav>
 <script>
 {
-const VERSION='0.8.0';
+const VERSION='0.9.0';
 const REPO='https://github.com/dannywang94/workout-tracker';
 const EX={
  bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2','Dumbbell_Floor_Press'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb','Barbell_Bench_Press_-_Medium_Grip'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb','Barbell_Bench_Press_-_Medium_Grip']]},
@@ -159,7 +160,7 @@ const fin=x=>typeof x==='number'&&isFinite(x),rng=(x,a,b)=>fin(x)&&x>=a&&x<=b,nu
 function okEntry(l,done){if(!l||typeof l!=='object'||!(l.day===0||l.day===1)||!FEEL[l.feel]||(l.start!=null&&!fin(l.start))||!Array.isArray(l.ex)||l.ex.length>20)return false;
  if(!l.ex.every(e=>e&&typeof e==='object'&&Object.prototype.hasOwnProperty.call(EX,e.id)&&Number.isInteger(e.vi)&&e.vi>=0&&e.vi<EX[e.id].v.length&&FEEL[e.feel]&&Array.isArray(e.sets)&&e.sets.length>0&&e.sets.length<=12&&e.sets.every(t=>t&&typeof t==='object'&&numStr(t.w==null?'':t.w)&&numStr(t.r==null?'':t.r)&&typeof t.done==='boolean')))return false;
  return !done||(rng(l.end,0,4e12)&&rng(l.min,0,1440)&&rng(l.kcal,0,10000)&&(l.watch==null||rng(l.watch,0,5000)))}
-function okHoops(h){return h&&typeof h==='object'&&fin(h.at)&&rng(h.min,0,1440)&&rng(h.kcal,0,10000)&&typeof h.full==='boolean'&&(h.ladder==null||(Number.isInteger(h.ladder)&&h.ladder>=1&&h.ladder<=5))&&(h.pressure==null||(Number.isInteger(h.pressure)&&h.pressure>=0&&h.pressure<=7))&&(h.winners==null||(Number.isInteger(h.winners)&&h.winners>=0&&h.winners<=10))&&(h.effort==null||['easy','solid','allout'].includes(h.effort))&&(h.watch==null||rng(h.watch,0,5000))}
+function okHoops(h){return h&&typeof h==='object'&&fin(h.at)&&rng(h.min,0,1440)&&rng(h.kcal,0,10000)&&typeof h.full==='boolean'&&(h.ladder==null||(Number.isInteger(h.ladder)&&h.ladder>=1&&h.ladder<=5))&&(h.pressure==null||(Number.isInteger(h.pressure)&&h.pressure>=0&&h.pressure<=7))&&(h.winners==null||(Number.isInteger(h.winners)&&h.winners>=0&&h.winners<=10))&&(h.effort==null||['easy','solid','allout'].includes(h.effort))&&(h.watch==null||rng(h.watch,0,5000))&&(h.id==null||['opening-night','quick-10','game-7'].includes(h.id))}
 function clean(o){const r=blank();let bad=0;const arr=(k,ok,max)=>{const a=Array.isArray(o[k])?o[k]:[];if(!Array.isArray(o[k])&&o[k]!==undefined)bad++;r[k]=a.filter(x=>ok(x)||(bad++,false)).slice(-max)};
  Object.keys(o).forEach(k=>{if(k==='__proto__'||k==='constructor'||k==='prototype')bad++;else if(!(k in r))r[k]=o[k]});
  r.v=1;
@@ -170,6 +171,8 @@ function clean(o){const r=blank();let bad=0;const arr=(k,ok,max)=>{const a=Array
  if(o.cur==null)r.cur=null;else if(okEntry(o.cur,false))r.cur=o.cur;else{r.cur=null;bad++}
  if(o.summary==null)delete r.summary;else if(okEntry(o.summary,true))r.summary=o.summary;else{delete r.summary;bad++}
  if(o.hoopsVoice!=null){if(typeof o.hoopsVoice==='string'&&o.hoopsVoice.length<=300)r.hoopsVoice=o.hoopsVoice;else{delete r.hoopsVoice;bad++}}
+ if(o.hoopsSess!=null&&!['on','q10','g7'].includes(o.hoopsSess)){delete r.hoopsSess;bad++}
+ if(o.hoopsMode!=null&&!['full','own','light','beeps'].includes(o.hoopsMode)){delete r.hoopsMode;bad++}
  return{s:r,bad}}
 function bak(raw){locked=true;const old=localStorage.getItem(BAD);if(old!==raw)localStorage.setItem(old===null?BAD:`${BAD}-${Date.now()}`,raw);locked=false}
 try{const raw=localStorage.getItem('workout-tracker');let s=null;try{s=JSON.parse(raw)}catch(e){}
@@ -263,7 +266,7 @@ function prevOf(e,s){const i=S.log.indexOf(s);for(let k=i-1;k>=0;k--){const x=S.
 function vHistory(){if(!S.log.length&&!S.hoops.length)return`<h1>History</h1><p class="mut">Your finished workouts show up here.</p>`;
  const best={};S.log.forEach(l=>l.ex.forEach(e=>{if(!W(e.id,e.vi))return;const m=Math.max(0,...e.sets.filter(s=>s.done).map(s=>+s.w||0));const k=EX[e.id].v[e.vi][0];if(m>0&&!(best[k]>=m))best[k]=m}));
  const all=S.log.concat(S.hoops);
- const hcard=h=>`<div class="card"><div class="exh"><b>Hoops · Opening Night${h.effort?' · '+HEFF[h.effort].n:''}</b><span class="mut">${new Date(h.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span></div><div class="mut">${h.min} min · ${h.watch?h.watch+' kcal (watch)':h.kcal+' kcal est.'}${h.full?'':' · ended early'}</div></div>`;
+ const hcard=h=>`<div class="card"><div class="exh"><b>Hoops · ${(SESSBYID[h.id]||SESS.on).name}${h.effort?' · '+HEFF[h.effort].n:''}</b><span class="mut">${new Date(h.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span></div><div class="mut">${h.min} min · ${h.watch?h.watch+' kcal (watch)':h.kcal+' kcal est.'}${h.full?'':' · ended early'}</div></div>`;
  const items=S.log.map(l=>({t:l.end,l})).concat(S.hoops.map(h=>({t:h.at,h}))).sort((a,b)=>b.t-a.t).slice(0,30);
  return`<h1>History</h1><div class="stats"><div><b>${all.length}</b><span>workouts</span></div><div><b>${all.reduce((a,l)=>a+l.min,0)}</b><span>minutes</span></div><div><b>${all.reduce((a,l)=>a+(l.watch||l.kcal||0),0)}</b><span>kcal</span></div></div>
  ${items.map(it=>it.h?hcard(it.h):(l=>`<div class="card"><div class="exh"><b>${DAYS[l.day].n} · ${FEEL[l.feel].n}</b><span class="mut">${new Date(l.end).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span></div><div class="mut">${l.min} min · ${l.watch?l.watch+' kcal (watch)':l.kcal+' kcal est.'}</div>${shown(l).map(e=>`<div class="li"><span>${EX[e.id].v[e.vi][0]}</span><span>${e.sets.filter(s=>s.done).map(s=>W(e.id,e.vi)?`${s.w}×${s.r}`:s.r).join(', ')||'skipped'}</span></div>`).join('')}</div>`)(it.l)).join('')}
@@ -291,7 +294,7 @@ function drawRest(){const left=Math.ceil((restEnd-Date.now())/1000);if(left<=0){
 /* ---- Hoops: audio basketball session (speech + beeps, timer driven) ---- */
 const mmss=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 const nv=x=>x==null?'–':x;
-function hoopsPlan(last){const B=[],C=[];let t=0;
+function hoopsPlanOn(last){const B=[],C=[];let t=0;
  const RP={'Intro':[1.08,1.08],'Warm-up: ball handling':[1.08,1.06],'Warm-up: dynamic':[1.08,1.06],'The Ladder':[1.1,1.08],'Full Tank Layups':[1.12,1.08],'Breather':[1,1],'Pressure Cooker':[1.08,1.06],'The Game Winner':[1.1,1.1],'Cooldown':[1,1]};
  const blk=(name,len,cues)=>{B.push({name,t,len});C.push({t,chime:1});cues.forEach(([o,x])=>C.push(Object.assign({t:t+o,rp:RP[name]},typeof x==='string'?{say:x}:x)));t+=len};
  blk('Intro',45,[[0,"Welcome to opening night. I don't care if this is a driveway, a park, or a gym you snuck into. Tonight, it's an arena. Here's the deal for the next 25 minutes: we warm up, we work, and we finish with a game-winner. You will sweat. You will chase this ball around. That's not sloppiness, that's cardio, and it's free. One rule: when I talk, you keep moving. Feet never stop. Ball in your hands. Let's go."]].concat(last&&last.ladder?[[36,"Last time you made it to spot "+last.ladder+" on the ladder. Let's beat that."]]:[]));
@@ -341,6 +344,36 @@ function hoopsPlan(last){const B=[],C=[];let t=0;
   [85,"Your homework is nothing. Your only job is to come back. The ladder remembers your score, and so do I."],
   [105,"This was opening night. See you for game two."]]);
  return{blocks:B,cues:C.sort((a,b)=>a.t-b.t),total:t}}
+const SESS={
+ on:{id:'opening-night',name:'Opening Night',min:25,desc:'About 25 min, beginner to intermediate. A ball, a hoop and a little space. Ladder, layups, free throws and ten game-winners, with sprints built into every drill.',rows:['ladder','pressure','winners'],modes:['full','own','light','beeps'],files:{full:'hoops-opening-night.mp3',own:'hoops-on-voice.mp3',light:'hoops-on-light.mp3',beeps:'hoops-on-beeps.mp3'},total:1485},
+ q10:{id:'quick-10',name:'Quick 10',min:11,desc:'About 11 min when you are short on time: warm-up, the Ladder and ten game-winners.',rows:['ladder','winners'],modes:['full','own'],files:{full:'hoops-q10.mp3',own:'hoops-q10-voice.mp3'},total:645,blocks:[['Intro',0,20],['Warm-up: ball handling',20,120],['The Ladder',140,300],['The Game Winner',440,180],['Cooldown',620,25]]},
+ g7:{id:'game-7',name:'Game 7',min:16,desc:'About 16 min, told as a story: down twelve in the finals, you climb back with the Ladder, free throws and ten game-winners.',rows:['ladder','pressure','winners'],modes:['full','own'],files:{full:'hoops-g7.mp3',own:'hoops-g7-voice.mp3'},total:970,blocks:[['Intro',0,20],['Warm-up: ball handling',20,120],['Third quarter: The Ladder',140,308],['Fourth quarter: Pressure Cooker',448,307],['The Game Winner',755,190],['Final buzzer',945,25]]}};
+const SESSBYID=Object.fromEntries(Object.values(SESS).map(x=>[x.id,x]));
+const MODES={full:{n:'Coach + music',d:'Recorded coach with the music built in.'},own:{n:'Coach only',d:'Just the coach, so you can play your own music. Start your music first, then tap Start. iPhone decides whether the two keep playing together, so try it before you rely on it, and keep the silent switch off.'},light:{n:'Light coach',d:'Short cues only, no long explanations. Best once you know the drills.'},beeps:{n:'Beeps + music',d:'No talking, only music, chimes and buzzers. Block names show on screen.'}};
+const RANGE={ladder:[1,5],pressure:[0,7],winners:[0,10]};
+const ROWL={ladder:'Ladder spot reached',pressure:'Pressure Cooker score',winners:'Game-winners made'};
+const STATL={ladder:'Ladder spot',pressure:'Pressure score',winners:'Game-winners'};
+const curS=()=>SESS[S.hoopsSess]||SESS.on;
+const curM=()=>{const x=curS();return x.modes.includes(S.hoopsMode)?S.hoopsMode:'full'};
+const lastOf=x=>{for(let i=S.hoops.length-1;i>=0;i--){const h=S.hoops[i];if((h.id||'opening-night')===x.id)return h}return null};
+function hoopsPlan(last,sk){const x=SESS[sk||'on'];if(!x.blocks)return hoopsPlanOn(last);return{blocks:x.blocks.map(([name,t,len])=>({name,t,len})),cues:[],total:x.total}}
+const NUMW={zero:0,none:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+const KW={ladder:/^(ladder|latter|spot|spots)$/,pressure:/^(pressure|cooker|free|throw|throws)$/,winners:/^(winner|winners|game|games)$/};
+function parseScores(t,rows){const out={},w=String(t||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean),num=x=>/^\d{1,2}$/.test(x)?+x:(x in NUMW?NUMW[x]:null),isK=x=>rows.some(q=>KW[q].test(x));
+ for(let i=0;i<w.length;i++){const k=rows.find(q=>KW[q].test(w[i]));if(!k||out[k]!=null||(w[i+1]&&KW[k].test(w[i+1])))continue;let n=null;
+  for(let j=i+1;j<=i+2&&j<w.length;j++){if(num(w[j])!==null){n=num(w[j]);break}if(isK(w[j]))break}
+  if(n===null)for(let j=i-1;j>=Math.max(0,i-3);j--){if(num(w[j])!==null){n=num(w[j]);break}if(isK(w[j]))break}
+  const r=RANGE[k];if(n!==null&&n>=r[0]&&n<=r[1])out[k]=n}return out}
+function hListen(){if(!H||!H.done)return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(H.listening){H.listening=false;try{H.rec&&H.rec.stop()}catch(e){}return}
+ if(!SR){H.heard='Voice entry is not available in this browser. Tap the numbers instead.';return}
+ const rows=(SESS[H.sk]||SESS.on).rows;
+ try{const r=new SR();H.rec=r;r.lang='en-US';r.interimResults=false;r.maxAlternatives=3;H.listening=true;H.heard='';
+  r.onresult=e=>{if(!H||H.rec!==r)return;let got={};for(const a of e.results[0]){got=parseScores(a.transcript,rows);if(Object.keys(got).length)break}
+   H.listening=false;const ks=Object.keys(got);if(ks.length){ks.forEach(k=>{H.res[k]=got[k]});H.heard='Heard: '+ks.map(k=>STATL[k].toLowerCase()+' '+got[k]).join(', ')+'. Tap a number to change it.'}else H.heard='Did not catch numbers. Try: '+rows.map(k=>k+' 3').join(', ');if(S.tab==='hoops')render()};
+  r.onerror=e=>{if(!H||H.rec!==r)return;H.listening=false;H.heard=(e.error==='not-allowed'||e.error==='service-not-allowed')?'The microphone is blocked here. Tap the numbers instead.':'Did not catch that. Try again or tap the numbers.';if(S.tab==='hoops')render()};
+  r.onend=()=>{if(H&&H.rec===r&&H.listening){H.listening=false;if(S.tab==='hoops')render()}};
+  r.start()}catch(e){H.listening=false;H.heard='Voice entry did not start. Tap the numbers instead.'}}
 let H=null,AC=null;
 const hasSpeech=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
 const NOVELTY=/^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph)\b/;
@@ -348,7 +381,7 @@ function hVoices(){try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(
 const vScore=v=>{const k=v.name+' '+(v.voiceURI||'');return(/premium/i.test(k)?30:/enhanced/i.test(k)?20:0)+(/siri/i.test(k)?25:0)+(/^(Ava|Zoe|Evan|Nathan|Allison|Susan|Tom|Samantha|Daniel|Karen|Moira|Tessa|Alex|Aaron|Nicky)\b/.test(v.name)?8:0)+(/^en[-_](US|CA)/i.test(v.lang)?3:0)+(v.localService?1:0)};
 function hVoice(){const all=hVoices(),pick=S.hoopsVoice&&all.find(v=>v.voiceURI===S.hoopsVoice);return pick||all.slice().sort((a,b)=>vScore(b)-vScore(a))[0]||null}
 function say(t,cut,rp){if(!hasSpeech())return;try{if(cut)speechSynthesis.cancel();const v=hVoice(),r=rp||[1.05,1.05];(t.match(/[^.!?]+[.!?]*/g)||[t]).forEach(x=>{x=x.trim();if(!x)return;const u=new SpeechSynthesisUtterance(x);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=r[0];u.pitch=r[1];speechSynthesis.speak(u)})}catch(e){}}
-function hMix(audio){try{if(navigator.audioSession)navigator.audioSession.type=audio?'playback':'ambient'}catch(e){}}
+function hMix(audio,own){try{if(navigator.audioSession)navigator.audioSession.type=audio?(own?'ambient':'playback'):'ambient'}catch(e){}}
 const HSRC='hoops-opening-night.mp3';let HAOK;
 const HEFF={easy:{n:'Easy',d:'Could still chat',met:5},solid:{n:'Solid',d:'Breathing hard, kept moving',met:6.5},allout:{n:'All out',d:'Gassed, gave it everything',met:8}};
 const hKcal=(min,eff)=>Math.round(HEFF[eff].met*(S.bw/2.2046)*(min/60)*calFactor());
@@ -360,47 +393,56 @@ const hEl=()=>H?(H.a?(H.a.currentTime||0):(H.base+(H.paused?0:Date.now()-H.since
 function hBlock(el){const b=H.plan.blocks;let k=b.length-1;while(k>0&&b[k].t>el)k--;return k}
 async function hWake(){try{if(navigator.wakeLock&&H&&!H.wl)H.wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function hRelease(){try{H&&H.wl&&H.wl.release()}catch(e){}if(H)H.wl=null}
-function hStart(){const au=HAOK===true;hMix(au);H={plan:hoopsPlan(S.hoops[S.hoops.length-1]),i:0,base:0,since:Date.now(),paused:false,done:false,wl:null,confirm:false,a:null};if(au)hAudio();else ac();hWake();H.timer=setInterval(hoopsTick,250);hoopsTick()}
-function hAudio(){try{const a=new Audio(HSRC);a.preload='auto';H.a=a;
+function hStart(){const au=HAOK===true,own=au&&curM()==='own',x=curS();hMix(au,own);H={sk:S.hoopsSess&&SESS[S.hoopsSess]?S.hoopsSess:'on',src:x.files[curM()],title:x.name,plan:hoopsPlan(lastOf(x),S.hoopsSess),i:0,base:0,since:Date.now(),paused:false,done:false,wl:null,confirm:false,a:null};if(au)hAudio();else ac();hWake();H.timer=setInterval(hoopsTick,250);hoopsTick()}
+function hAudio(){try{const a=new Audio(H.src||HSRC);a.preload='auto';H.a=a;
  a.addEventListener('ended',()=>{if(H&&H.a===a&&!H.done){hEnd();render()}});
  a.addEventListener('error',()=>hFallback(a));
  a.addEventListener('pause',()=>{if(H&&H.a===a&&!H.done&&!a.ended&&!H.paused){H.paused=true;if(S.tab==='hoops')render()}});
  a.addEventListener('play',()=>{if(H&&H.a===a&&!H.done&&H.paused){H.paused=false;if(S.tab==='hoops')render()}});
  const pr=a.play();if(pr&&pr.catch)pr.catch(()=>hFallback(a));
- try{const ms=navigator.mediaSession;if(ms){ms.metadata=new MediaMetadata({title:'Opening Night',artist:'Hoops'});ms.setActionHandler('play',()=>{if(H&&H.a&&H.paused)hoopsAct('hp-pause')});ms.setActionHandler('pause',()=>{if(H&&H.a&&!H.paused)hoopsAct('hp-pause')})}}catch(e){}
+ try{const ms=navigator.mediaSession;if(ms){ms.metadata=new MediaMetadata({title:H.title||'Hoops',artist:'Hoops'});ms.setActionHandler('play',()=>{if(H&&H.a&&H.paused)hoopsAct('hp-pause')});ms.setActionHandler('pause',()=>{if(H&&H.a&&!H.paused)hoopsAct('hp-pause')})}}catch(e){}
 }catch(e){H.a=null;hFallback(null)}}
-function hFallback(a){if(!H||H.done||(a&&H.a!==a)||(H.a&&H.a.currentTime>2))return;if(H.a){try{H.a.pause()}catch(e){}H.a=null}HAOK=false;if(!hasSpeech()){hClear();S.err='The workout audio could not be loaded. Check your connection and try again.';render();return}hMix(false);ac();H.base=0;H.since=Date.now();H.i=0;H.paused=false;hoopsTick();if(S.tab==='hoops')render()}
+function hFallback(a){if(!H||H.done||(a&&H.a!==a)||(H.a&&H.a.currentTime>2))return;if(H.a){try{H.a.pause()}catch(e){}H.a=null}HAOK=false;if(!hasSpeech()||SESS[H.sk].blocks){hClear();S.err='The workout audio could not be loaded. Check your connection and try again.';render();return}hMix(false);ac();H.base=0;H.since=Date.now();H.i=0;H.paused=false;hoopsTick();if(S.tab==='hoops')render()}
 function hFire(c){if(c.chime){tone(660,.22);setTimeout(()=>tone(880,.3),130)}else if(c.clap)clap();else if(c.buzz)tone(220,.5,.3,'square');else if(c.say)say(c.say,c.cut,c.rp)}
 function hoopsTick(){if(!H||H.paused||H.done)return;const el=hEl(),P=H.plan;
  if(!H.a)while(H.i<P.cues.length&&P.cues[H.i].t<=el){const c=P.cues[H.i++];if(c.t<el-20)continue;hFire(c)}
+ if(H.a&&H.rc===undefined&&H.sk==='on'&&el>=33&&el<44)hRecap();
  if(el>=P.total||(H.a&&H.a.ended)){hEnd();render();return}
  hDraw(el)}
+function hRecap(){H.rc=null;const L=lastOf(SESS.on);if(!L||!(L.ladder>=1&&L.ladder<=5))return;try{const a=new Audio('hoops-recap-'+L.ladder+'.mp3');H.rc=a;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function hDraw(el){if(!$('h-name'))return;const b=H.plan.blocks,k=hBlock(el),c=b[k];$('h-name').textContent=c.name;$('h-left').textContent=mmss(Math.max(0,Math.ceil(c.t+c.len-el)));$('h-next').textContent=b[k+1]?'Next: '+b[k+1].name:'Last block';$('h-total').textContent=mmss(Math.max(0,Math.ceil(H.plan.total-el)))+' left in total';$('h-bar').style.width=Math.min(100,el/H.plan.total*100)+'%'}
-function hEnd(){if(!H||H.done)return;const el=Math.min(hEl(),H.plan.total);H.done=true;H.early=el<H.plan.total-5;clearInterval(H.timer);hRelease();if(H.a){try{H.a.pause()}catch(e){}}if(H.early){try{speechSynthesis.cancel()}catch(e){}}H.min=Math.max(1,Math.round(el/60));H.eff='solid';H.kcal=hKcal(H.min,H.eff);H.res={ladder:null,pressure:null,winners:null}}
-function hClear(){if(H){clearInterval(H.timer);hRelease();if(H.a){try{H.a.pause()}catch(e){}}}H=null;try{speechSynthesis.cancel()}catch(e){}}
+function hEnd(){if(!H||H.done)return;try{H.rc&&H.rc.pause()}catch(e){}try{H.rec&&H.rec.abort&&H.rec.abort()}catch(e){}const el=Math.min(hEl(),H.plan.total);H.done=true;H.early=el<H.plan.total-5;clearInterval(H.timer);hRelease();if(H.a){try{H.a.pause()}catch(e){}}if(H.early){try{speechSynthesis.cancel()}catch(e){}}H.min=Math.max(1,Math.round(el/60));H.eff='solid';H.kcal=hKcal(H.min,H.eff);H.res={ladder:null,pressure:null,winners:null}}
+function hClear(){if(H){try{H.rc&&H.rc.pause()}catch(e){}try{H.rec&&H.rec.abort&&H.rec.abort()}catch(e){}clearInterval(H.timer);hRelease();if(H.a){try{H.a.pause()}catch(e){}}}H=null;try{speechSynthesis.cancel()}catch(e){}}
 function hoopsAct(a,b){if(a!=='hp-end'&&H)H.confirm=false;
- if(a==='hp-start'){if(!H&&(HAOK===true||hasSpeech()))hStart()}
+ if(a==='hp-start'){if(!H&&(HAOK===true||(hasSpeech()&&!curS().blocks)))hStart()}
+ else if(a==='hp-sess'){if(!H&&SESS[b.dataset.v])S.hoopsSess=b.dataset.v}
+ else if(a==='hp-mode'){if(!H&&MODES[b.dataset.v])S.hoopsMode=b.dataset.v}
  else if(a==='hp-test'){hMix();ac();say('Opening night. Can you hear me? Let\u2019s go.',1,[1.08,1.08]);tone(660,.22)}
  else if(!H)return;
- else if(a==='hp-pause'){if(H.a){if(H.paused){H.paused=false;hWake();try{const r=H.a.play();if(r&&r.catch)r.catch(()=>{})}catch(e){}}else{H.paused=true;try{H.a.pause()}catch(e){}}}else if(H.paused){H.paused=false;H.since=Date.now();hWake()}else{H.base+=Date.now()-H.since;H.paused=true;try{speechSynthesis.cancel()}catch(e){}}}
+ else if(a==='hp-pause'){if(H.a){if(H.paused){H.paused=false;hWake();try{const r=H.a.play();if(r&&r.catch)r.catch(()=>{})}catch(e){}try{if(H.rc&&!H.rc.ended&&H.rc.currentTime>0)H.rc.play()}catch(e){}}else{H.paused=true;try{H.a.pause()}catch(e){}try{H.rc&&H.rc.pause()}catch(e){}}}else if(H.paused){H.paused=false;H.since=Date.now();hWake()}else{H.base+=Date.now()-H.since;H.paused=true;try{speechSynthesis.cancel()}catch(e){}}}
  else if(a==='hp-skip'){const el=hEl(),bl=H.plan.blocks,k=hBlock(el);if(bl[k+1]){const to=bl[k+1].t,i=H.plan.cues.findIndex(c=>c.t>=to);if(H.a)H.a.currentTime=to;else{H.base+=(to-el)*1000;H.i=i<0?H.plan.cues.length:i;try{speechSynthesis.cancel()}catch(e){}}}else hEnd()}
  else if(a==='hp-end'){if(H.confirm)hEnd();else H.confirm=true}
  else if(a==='hp-eff'){if(HEFF[b.dataset.v]){H.eff=b.dataset.v;H.kcal=hKcal(H.min,H.eff)}}
+ else if(a==='hp-say')hListen()
  else if(a==='hp-pick'){const k=b.dataset.k,v=+b.dataset.v;H.res[k]=H.res[k]===v?null:v}
- else if(a==='hp-save'){if(H.done){const inp=$('hwatch'),w=inp?+inp.value:0,rec=Object.assign({id:'opening-night',at:Date.now(),min:H.min,kcal:H.kcal,effort:H.eff,full:!H.early},H.res);if(w>=20&&w<=2000){rec.watch=w;S.cal.push({est:H.kcal,watch:w,min:H.min})}S.hoops.push(rec);hClear()}}
+ else if(a==='hp-save'){if(H.done){const inp=$('hwatch'),w=inp?+inp.value:0,rec=Object.assign({id:(SESS[H.sk]||SESS.on).id,at:Date.now(),min:H.min,kcal:H.kcal,effort:H.eff,full:!H.early},H.res);if(w>=20&&w<=2000){rec.watch=w;S.cal.push({est:H.kcal,watch:w,min:H.min})}S.hoops.push(rec);hClear()}}
  else if(a==='hp-discard'){hClear()}}
 document.addEventListener('change',e=>{if(e.target.id==='hvoice'){S.hoopsVoice=e.target.value;save();hMix();ac();say('Opening night. Let\u2019s go.',1,[1.08,1.08])}});
 try{if(hasSpeech())speechSynthesis.addEventListener('voiceschanged',()=>{if(!H&&S.tab==='hoops')render()})}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(H&&!H.done&&!H.paused&&document.visibilityState==='visible'){H.wl=null;hWake();hoopsTick()}});
 function vHoops(){if(H&&H.done)return hResults();if(H)return hRun();
- hProbe();const L=S.hoops[S.hoops.length-1],au=HAOK===true,ok=au||hasSpeech();
+ hProbe();const x=curS(),m=curM(),L=lastOf(x),au=HAOK===true,ok=au||(hasSpeech()&&!x.blocks),own=au&&m==='own';
+ const chips=(items,act,cur)=>'<div class="chips wrap">'+items.map(([k,l])=>'<button class="wchip'+(cur===k?' on':'')+'" data-a="'+act+'" data-v="'+k+'" aria-pressed="'+(cur===k)+'">'+esc(l)+'</button>').join('')+'</div>';
+ const hist=S.hoops.filter(h=>(h.id||'opening-night')===x.id).slice(-5);
  return'<h1>Hoops</h1><p class="mut" style="margin:0">Audio workout. Earbuds in, eyes off the screen.</p>'+
- '<div class="card"><b>Opening Night</b><p class="mut" style="margin:2px 0 0">About 25 min, beginner to intermediate. A ball, a hoop and a little space. Ladder, layups, free throws and ten game-winners, with sprints built into every drill.</p></div>'+
- (L?'<div class="card"><div class="li" style="border:0;padding:0"><span>Last time</span><span>'+new Date(L.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</span></div><div class="stats"><div><b>'+nv(L.ladder)+'</b><span>Ladder spot</span></div><div><b>'+nv(L.pressure)+'</b><span>Pressure score</span></div><div><b>'+nv(L.winners)+'</b><span>Game-winners</span></div></div><p class="mut" style="margin:6px 0 0">'+L.min+' min · '+(L.watch?L.watch+' kcal (watch)':L.kcal+' kcal est.')+'</p></div>':'')+
- (au?'<p class="mut small" style="margin:0">Coach Liam, recorded, with music built in.</p>':ok?hVoiceUI():'')+
- (ok?'':'<p class="err">'+esc(S.err||'This browser can’t speak. Open the app in Safari or from your home screen.')+'</p>')+
- '<button class="btn" data-a="hp-start"'+(ok?'':' disabled')+'>Start Opening Night</button>'+(au?'':'<button class="btn ghost" data-a="hp-test"'+(ok?'':' disabled')+'>Test voice</button>')+
- (au?'<p class="mut small">The music is built into the workout, so you don\u2019t need Spotify. Starting it may pause whatever else is playing.</p>':'<p class="mut small">Want music? Start your playlist in Spotify first, then come back here and tap Start. Your music should dip while the coach talks. This app can\u2019t control Spotify itself.</p>')+
+ '<div class="card"><b>Session</b>'+chips(Object.keys(SESS).map(k=>[k,SESS[k].name]),'hp-sess',S.hoopsSess&&SESS[S.hoopsSess]?S.hoopsSess:'on')+'<p class="mut" style="margin:6px 0 0">'+esc(x.desc)+'</p></div>'+
+ (au&&x.modes.length>1?'<div class="card"><b>Sound</b>'+chips(x.modes.map(k=>[k,MODES[k].n]),'hp-mode',m)+'<p class="mut small" style="margin:6px 0 0">'+esc(MODES[m].d)+'</p></div>':'')+
+ (L?'<div class="card"><div class="li" style="border:0;padding:0"><span>Last time</span><span>'+new Date(L.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</span></div><div class="stats">'+x.rows.map(k=>'<div><b>'+nv(L[k])+'</b><span>'+STATL[k]+'</span></div>').join('')+'</div><p class="mut" style="margin:6px 0 0">'+L.min+' min · '+(L.watch?L.watch+' kcal (watch)':L.kcal+' kcal est.')+'</p></div>':'')+
+ (hist.length>=2?'<div class="card"><b>Your trend</b>'+x.rows.map(k=>'<div class="li"><span>'+STATL[k]+'</span><span>'+hist.map(h=>nv(h[k])).join(' → ')+'</span></div>').join('')+'</div>':'')+
+ (au?'':ok?hVoiceUI():'')+
+ (ok?'':'<p class="err">'+esc(S.err||(x.blocks?'This session needs its recorded audio. Check your connection and try again.':'This browser can’t speak. Open the app in Safari or from your home screen.'))+'</p>')+
+ '<button class="btn" data-a="hp-start"'+(ok?'':' disabled')+'>Start '+esc(x.name)+'</button>'+(au||x.blocks?'':'<button class="btn ghost" data-a="hp-test"'+(ok?'':' disabled')+'>Test voice</button>')+
+ (au?(own?'<p class="mut small">Coach only: start your own music first. Starting this can still pause it on some iPhones.</p>':'<p class="mut small">The music is built into the workout, so you don’t need Spotify. Starting it may pause whatever else is playing.</p>'):'<p class="mut small">Want music? Start your playlist in Spotify first, then come back here and tap Start. Your music should dip while the coach talks. This app can’t control Spotify itself.</p>')+
  '<p class="mut small">Warm up, keep your space clear and stop if anything hurts. Not medical advice.</p><p class="mut small">Test with your earbuds in first. Keep the screen on while you play; iPhone can stop web audio when it locks.</p>'}
 function hVoiceUI(){const all=hVoices(),cur=hVoice();if(!all.length)return'';const good=all.some(v=>/premium|enhanced|siri/i.test(v.name+' '+(v.voiceURI||'')));
  return'<div class="fld"><label for="hvoice">Coach voice</label><select id="hvoice" class="sel">'+all.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(cur&&cur.voiceURI===v.voiceURI?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select>'+(good?'':'<p class="mut small" style="margin:6px 0 0">Only basic voices found. For a more natural one, search Settings for "Voices" and download an Enhanced or Premium English voice. Safari doesn\u2019t always list them.</p>')+'</div>'}
@@ -411,7 +453,8 @@ function hRun(){const c=H.plan.blocks[hBlock(hEl())];
 function hResults(){const row=(k,label,from,to)=>{let c='';for(let v=from;v<=to;v++)c+='<button class="wchip'+(H.res[k]===v?' on':'')+'" data-a="hp-pick" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(H.res[k]===v)+'">'+v+'</button>';return'<div class="card"><b>'+label+'</b><div class="chips">'+c+'</div></div>'};
  return'<h1>'+(H.early?'Session ended':'Nice work')+'</h1><p class="mut" style="margin:0">'+H.min+' min · about '+H.kcal+' kcal (estimate)</p>'+
  '<div class="card"><b>How hard was it?</b><div class="chips">'+Object.keys(HEFF).map(k=>'<button class="wchip'+(H.eff===k?' on':'')+'" data-a="hp-eff" data-v="'+k+'" aria-pressed="'+(H.eff===k)+'">'+HEFF[k].n+'</button>').join('')+'</div><p class="mut small" style="margin:6px 0 0">'+HEFF[H.eff].d+'. Your effort and body weight set the calorie estimate.</p></div>'+
- row('ladder','Ladder spot reached',1,5)+row('pressure','Pressure Cooker score',0,7)+row('winners','Game-winners made',0,10)+
+ '<div class="card"><b>Say your scores</b><p class="mut small" style="margin:2px 0 8px">Tap, then say it, like “'+(SESS[H.sk]||SESS.on).rows.map((k,i)=>k+' '+[4,6,3][i]).join(', ')+'”.</p><button class="btn ghost" data-a="hp-say" aria-pressed="'+!!H.listening+'">'+(H.listening?'Listening… tap to stop':'Say your scores')+'</button>'+(H.heard?'<p class="mut small" style="margin:6px 0 0" role="status">'+esc(H.heard)+'</p>':'')+'</div>'+
+ (SESS[H.sk]||SESS.on).rows.map(k=>row(k,ROWL[k],RANGE[k][0],RANGE[k][1])).join('')+
  '<div class="card"><div class="fld" style="margin:0"><label for="hwatch">Apple Watch calories (optional, improves future estimates)</label><input id="hwatch" inputmode="numeric" placeholder="e.g. 380"></div></div>'+
  '<button class="btn" data-a="hp-save">Save</button><button class="btn ghost" data-a="hp-discard">Don’t save</button>'}
 function render(){$('tabs').innerHTML=[['today','Today'],['hoops','Hoops'],['history','History'],['settings','Settings']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('');

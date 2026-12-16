@@ -89,3 +89,16 @@
 - GitHub Pages cannot set HTTP security headers (so CSP is a meta tag; `frame-ancestors`/clickjacking protection is not available there). Moving to Cloudflare Pages or Netlify would allow real headers.
 - iPhone lock-screen audio, Spotify interaction and offline use are still untested on a real device.
 - Privacy policy page, app name/trademark check ("Opening Night" is generic), and a support contact are not written.
+
+## v0.9.0 - Sessions, sound options, voice scores, recap
+- Hoops tab has a session picker: Opening Night (25 min), Quick 10 (11 min, reuses Opening Night clips plus a new intro and outro) and Game 7 (16 min, original story: down twelve in the finals, narration between the Ladder, Pressure Cooker and Game Winner). Everything in the story is invented; no real players, teams or league names.
+- Sound options: Coach + music (default), Coach only (no music bed, for playing your own music; sets the iOS audio session to `ambient`), Light coach and Beeps + music (Opening Night only). Light drops the eight long explanation clips (intro, drill rules); Beeps keeps only music, chimes, claps, buzzers and the countdown.
+- Spoken recap: Opening Night plays `hoops-recap-N.mp3` once around 0:33 ("Last time you made it to spot N") when a previous session has a ladder score. It is a separate short audio on top of the track, so it is not ducked against the music.
+- Results screen: "Say your scores" uses the browser's speech recognition (`webkitSpeechRecognition`) after the session, not during it (a live mic could drop Bluetooth earbuds into phone-call quality). Say "ladder 4, pressure 6, winners 3"; tapping the numbers always works. Number-then-keyword phrasing is only partly supported. Home-screen web apps on iOS may block the mic; the screen says so and falls back to taps.
+- Records saved with `id` (`opening-night`, `quick-10`, `game-7`); old records without an id count as Opening Night. History names the session; the Hoops tab shows "Last time" and a 5-session trend per session.
+- New settings `hoopsSess` and `hoopsMode` are validated on load. Deploy now copies `hoops-*.mp3`.
+- Audio is rebuilt with `tools/assemble-hoops-sessions.py` (needs the source clips, kept outside the repo): variants full, voice, light, beeps per session. About 58 MB of audio in the repo; none of it is cached offline.
+- ElevenLabs free-plan characters used: about 1,450 for the 15 new clips (about 2,700 left until it resets around Jan 15).
+- Not verified on a real iPhone: Coach only alongside Spotify, mic permission in the home-screen app, recap timing by ear.
+- Earbud-tap scoring (next/previous track) was not built: voice entry replaced it.
+- Heart-rate-zone coaching and camera shot tracking were looked at and skipped (iOS web apps cannot read Apple Watch heart rate; camera tracking is a native-app job).

@@ -19,8 +19,13 @@ Owner's long-term ideas. Nothing here is built yet; NOTES.md has the short-term 
 - Do a legal check before shipping anything that names a real player or league.
 
 ## 4. Smaller product ideas
-- Choose the session length (10, 20, 25 min) and a skills focus (handles, shooting, conditioning).
-- More sessions beyond Opening Night, with progress across them (ladder score trends).
+- Choose the session length (10, 20, 25 min) and a skills focus (handles, shooting, conditioning). (Quick 10 and Game 7 exist since v0.9.0; focus options do not.)
+- More sessions with progress across them: three sessions and a per-session trend exist; more scripts and spoken PR callbacks are open.
 - Offline: cache the session audio so it works without signal (currently streamed; the service worker skips audio requests).
 - Per-session music styles; a lighter mix with less music.
 - Reuse the same clip for repeated lines to keep recording costs down (done for the countdown).
+
+## 5. Audio ideas from app research (Dec 2026)
+- Done in v0.9.0: spoken last-time recap, talk levels, voice score entry, story session, more sessions and trends.
+- Open: recap lines for pressure score and winners; spoken streaks and PR callbacks; audio cheers or messages from friends and coaches (Nike Run Club does this); a 'Quick 10' skill-focus variant per drill.
+- Skipped for now: heart-rate-zone coaching (Apple Watch heart rate is not readable by web apps) and camera shot tracking with spoken feedback (HomeCourt, Pillar Vision; a native-app project).
