@@ -158,3 +158,71 @@ test('the deploy workflow publishes the session audio file', () => {
   const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'deploy.yml'), 'utf8');
   assert.match(wf, /cp -r [^\n]*hoops-opening-night\.mp3/);
 });
+
+// ---- calories: effort score, body weight, Apple Watch calibration, History
+async function finish(env) {
+  await ready(env); click(env.d, '[data-a=hp-start]');
+  const a = env.audios[0]; a.currentTime = 1485; a.ended = true; a.emit('ended');
+}
+const kcalOn = env => +env.d.getElementById('main').textContent.match(/about (\d+) kcal/)[1];
+
+test('results ask how hard it was; effort changes the calorie estimate', async () => {
+  const env = open(); await finish(env);
+  const bw = JSON.parse(env.w.localStorage.getItem('workout-tracker')).bw;
+  const kg = bw / 2.2046, hrs = 25 / 60;
+  assert.match(env.d.getElementById('main').textContent, /How hard was it/);
+  assert.strictEqual(kcalOn(env), Math.round(6.5 * kg * hrs), 'Solid is the default');
+  click(env.d, '[data-a=hp-eff][data-v=easy]');
+  assert.strictEqual(kcalOn(env), Math.round(5 * kg * hrs));
+  click(env.d, '[data-a=hp-eff][data-v=allout]');
+  assert.strictEqual(kcalOn(env), Math.round(8 * kg * hrs));
+  assert.ok(env.d.querySelector('[data-a=hp-eff][data-v=allout]').classList.contains('on'));
+});
+
+test('saving keeps the effort and kcal; Hoops shows in History with totals', async () => {
+  const env = open(); await finish(env);
+  click(env.d, '[data-a=hp-eff][data-v=allout]');
+  const k = kcalOn(env);
+  click(env.d, '[data-a=hp-save]');
+  const rec = JSON.parse(env.w.localStorage.getItem('workout-tracker')).hoops[0];
+  assert.strictEqual(rec.effort, 'allout'); assert.strictEqual(rec.kcal, k); assert.strictEqual(rec.watch, undefined);
+  click(env.d, '[data-a=tab][data-v=history]');
+  const t = env.d.getElementById('main').textContent;
+  assert.match(t, /Hoops · Opening Night · All out/);
+  assert.match(t, new RegExp(k + 'kcal'));
+  assert.ok(!/Heaviest so far/.test(t));
+});
+
+test('Apple Watch reading is saved, shown in History, and calibrates later estimates', async () => {
+  const env = open(); await finish(env);
+  const est = kcalOn(env);
+  env.d.getElementById('hwatch').value = String(est * 2);
+  click(env.d, '[data-a=hp-save]');
+  const S1 = JSON.parse(env.w.localStorage.getItem('workout-tracker'));
+  assert.strictEqual(S1.hoops[0].watch, est * 2);
+  assert.deepStrictEqual(S1.cal.map(c => [c.est, c.watch]), [[est, est * 2]]);
+  click(env.d, '[data-a=tab][data-v=history]');
+  assert.match(env.d.getElementById('main').textContent, new RegExp(est * 2 + ' kcal \\(watch\\)'));
+  // next session starts from the calibrated estimate (min 10 min readings count)
+  const env2 = open(env.w.localStorage.getItem('workout-tracker')); await finish(env2);
+  assert.strictEqual(kcalOn(env2), est * 2);
+});
+
+test('a nonsense watch number is ignored', async () => {
+  const env = open(); await finish(env);
+  env.d.getElementById('hwatch').value = '5';
+  click(env.d, '[data-a=hp-save]');
+  const S1 = JSON.parse(env.w.localStorage.getItem('workout-tracker'));
+  assert.strictEqual(S1.hoops[0].watch, undefined); assert.strictEqual(S1.cal.length, 0);
+});
+
+test('older Hoops sessions without effort still show in History and Last time', async () => {
+  const env = open(); await finish(env); click(env.d, '[data-a=hp-save]');
+  const o = JSON.parse(env.w.localStorage.getItem('workout-tracker'));
+  delete o.hoops[0].effort; o.hoops[0].kcal = 150;
+  const env2 = open(JSON.stringify(o)); await ready(env2);
+  assert.match(env2.d.getElementById('main').textContent, /150 kcal est\./);
+  click(env2.d, '[data-a=tab][data-v=history]');
+  assert.match(env2.d.getElementById('main').textContent, /Hoops · Opening Night/);
+  assert.deepStrictEqual(env2.errors, []);
+});

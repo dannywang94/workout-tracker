@@ -65,3 +65,10 @@
 - Not verified on a real iPhone: lock-screen playback, whether starting the audio pauses Spotify, background behaviour.
 - Roadmap ideas (other sports, real coaches and players, iconic NBA moments) are in ROADMAP.md.
 - The clips are not in the repo; to rebuild the track the source clips and `assemble.py` are needed (kept outside the repo for now).
+
+## v0.7.0 - Hoops calories and effort
+- Results screen asks "How hard was it?" (Easy 5, Solid 6.5, All out 8 MET; Solid is preselected). kcal = MET x body weight x hours x the same Apple Watch calibration factor the lifting estimate uses.
+- Optional Apple Watch calories box on the results screen; a valid reading (20-2000) is saved with the session and added to the shared calibration list (`S.cal`).
+- Hoops sessions now appear in History (list and totals) with effort and kcal; the Hoops "Last time" card shows minutes and kcal.
+- Effort and watch fields are optional on records, so older saved sessions still load and display.
+- Calibration is shared between lifting and Hoops, so a watch reading from one nudges the other. If that turns out to be too blunt, split `S.cal` by activity.
