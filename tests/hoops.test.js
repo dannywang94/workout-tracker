@@ -9,8 +9,8 @@ class JD extends JSDOM { constructor(...a) { super(...a); WINS.push(this.window)
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 // Fake clock + fake speech so the whole session can be driven without waiting 25 minutes.
-function open(storage, { speech = true } = {}) {
-  const errors = [], spoken = [];
+function open(storage, { speech = true, voices = [] } = {}) {
+  const errors = [], spoken = [], used = [];
   let now = 1_000_000;
   const dom = new JD(HTML, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.test/',
     beforeParse(win) {
@@ -18,13 +18,13 @@ function open(storage, { speech = true } = {}) {
       win.Date.now = () => now;
       if (speech) {
         win.SpeechSynthesisUtterance = function (t) { this.text = t; };
-        win.speechSynthesis = { speak: u => spoken.push(u.text), cancel() {}, getVoices: () => [] };
+        win.speechSynthesis = { speak: u => { spoken.push(u.text); used.push(u); }, cancel() {}, getVoices: () => voices, addEventListener() {} };
       }
       if (storage) win.localStorage.setItem('workout-tracker', storage);
     } });
   const w = dom.window, d = w.document;
   const advance = sec => { now += sec * 1000; w.hoopsTick(); };
-  return { w, d, errors, spoken, advance };
+  return { w, d, errors, spoken, used, advance };
 }
 const click = (d, sel) => { const el = d.querySelector(sel); assert.ok(el, 'missing ' + sel); el.click(); };
 const toHoops = env => click(env.d, '[data-a=tab][data-v=hoops]');
@@ -175,4 +175,51 @@ test('a browser that cannot speak shows a message and a disabled Start', () => {
   assert.ok(env.d.querySelector('[data-a=hp-start]').disabled);
   assert.match(env.d.getElementById('main').textContent, /can.t speak/);
   assert.deepStrictEqual(env.errors, []);
+});
+
+const V = (name, uri, extra = {}) => Object.assign({ name, voiceURI: uri || name, lang: 'en-US', localService: true }, extra);
+
+test('voice: skips robotic novelty voices and prefers Premium/Enhanced', () => {
+  const voices = [V('Eddy', 'com.apple.eloquence.en-US.Eddy'), V('Fred'), V('Samantha'), V('Ava (Premium)', 'com.apple.voice.premium.en-US.Ava'), V('Daniel', 'daniel', { lang: 'en-GB' })];
+  const env = open(null, { voices });
+  toHoops(env);
+  const opts = Array.from(env.d.querySelectorAll('#hvoice option'), o => o.textContent);
+  assert.ok(!opts.includes('Eddy') && !opts.includes('Fred'));
+  assert.ok(opts.includes('Ava (Premium)'));
+  click(env.d, '[data-a=hp-start]');
+  assert.strictEqual(env.used[0].voice.name, 'Ava (Premium)');
+});
+
+test('voice: a chosen voice is remembered and used', () => {
+  const voices = [V('Samantha'), V('Ava (Premium)', 'com.apple.voice.premium.en-US.Ava')];
+  const env = open(null, { voices });
+  toHoops(env);
+  const sel = env.d.getElementById('hvoice');
+  sel.value = 'Samantha';
+  sel.dispatchEvent(new env.w.Event('change', { bubbles: true }));
+  assert.strictEqual(JSON.parse(env.w.localStorage.getItem('workout-tracker')).hoopsVoice, 'Samantha');
+  assert.strictEqual(env.used[env.used.length - 1].voice.name, 'Samantha');
+  const env2 = open(env.w.localStorage.getItem('workout-tracker'), { voices });
+  toHoops(env2); click(env2.d, '[data-a=hp-start]');
+  assert.strictEqual(env2.used[0].voice.name, 'Samantha');
+});
+
+test('delivery: long lines are spoken a sentence at a time, work blocks are livelier than rests', () => {
+  const env = open();
+  toHoops(env); click(env.d, '[data-a=hp-start]');
+  assert.ok(env.spoken.length > 4);
+  assert.ok(env.spoken.every(t => t.length < 200));
+  assert.ok(env.used[0].rate > 1 && env.used[0].pitch > 1);
+  const p = env.w.hoopsPlan();
+  const rest = p.cues.find(c => c.say && /Sixty seconds/.test(c.say)), work = p.cues.find(c => c.say === 'Five');
+  assert.ok(work.rp[0] > rest.rp[0]);
+});
+
+test('music: asks iOS to mix with other audio and the idle screen explains Spotify', () => {
+  const env = open();
+  env.w.navigator.audioSession = { type: 'auto' };
+  toHoops(env);
+  assert.match(env.d.getElementById('main').textContent, /Spotify/);
+  click(env.d, '[data-a=hp-start]');
+  assert.strictEqual(env.w.navigator.audioSession.type, 'ambient');
 });

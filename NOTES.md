@@ -41,6 +41,12 @@
 - Today, History and lifting flow unchanged. Tests in tests/hoops.test.js use a fake clock and fake speech.
 - Not checked on a real iPhone: whether speech keeps going with the screen locked, and the ringer switch. The Test voice button is there for that.
 
+## 2026-12-16 · v0.5.1 · Hoops voice and music
+- The first voice sounded robotic: the app took the first English voice, which on iPhone can be one of the old novelty "Eloquence" voices. Now those are skipped, and the best installed voice is chosen (Premium, then Enhanced/Siri, then known good names). A "Coach voice" picker on the Hoops tab lets you choose and remembers it (`hoopsVoice`).
+- Lines are spoken a sentence at a time, with higher rate and pitch in the work blocks and normal delivery in the breather and cooldown; countdown numbers are punchier.
+- Music: the app asks iOS to let its audio mix with other apps (`audioSession` ambient). Safari can still dip other audio while the coach speaks, which suits music in the background. It cannot control Spotify. Start your playlist first, then tap Start.
+- Limit: a web page can only use the voices Safari lists, and Safari does not always list the Enhanced/Premium ones you download in Settings. A really natural voice needs pre-recorded audio files (see Next).
+
 ## Next
 1. Confirm the Pages deploy works on iPhone and the home-screen icon installs.
 2. Try "Send to GitHub" on the iPhone home-screen app.
@@ -48,3 +54,4 @@
 4. Sets done before an effort change are saved under the new effort, so the next Recover session can suggest the full weight rather than 80%, and the next +5 suggestion can use a different rep target.
 5. Try Opening Night on the iPhone with earbuds: voice level, timing against the drills, whether the screen stays on. Tell us what to retime.
 6. Hoops idea: show Hoops sessions in History; more scripted sessions (game two) once the first feels right.
+7. Natural voice: generate the script as audio files (neural voice), add a music bed baked in or ducked, and play them instead of device speech. Needs a way to generate the audio and a decision on Spotify mixing, since playing audio files may pause Spotify on iPhone.
