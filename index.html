@@ -98,7 +98,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .rest b{font:700 30px 'Barlow Condensed',sans-serif;min-width:3em}
 .rest button{min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid currentColor;background:none;color:inherit}
 .rest .grow{flex:1;font-size:14px}
-nav.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{border:0;background:none;min-height:54px;color:var(--mut);font-weight:500}
 nav.tabs button.on{color:var(--ink);font-weight:600;box-shadow:inset 0 3px 0 var(--acc)}
 .big{font:700 clamp(44px,14vw,64px)/1 'Barlow Condensed',sans-serif}
@@ -112,6 +112,13 @@ textarea{min-height:90px}
 .err{color:var(--warn);font-size:14px;margin-top:6px}
 .pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--acc);color:#141414;font-weight:600}
 .small{font-size:13px}
+.hrun{display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:100%}
+.hmid{text-align:center}
+.hmid h1{font-size:clamp(34px,9vw,48px)}
+.hbar{height:6px;border-radius:12px;background:var(--panel);margin-top:8px;overflow:hidden}
+.hbar i{display:block;height:100%;background:var(--acc);width:0}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.btn[disabled]{opacity:.5}
 </style>
 </head>
 <body>
@@ -120,7 +127,7 @@ textarea{min-height:90px}
 <nav class="tabs" id="tabs"></nav>
 <script>
 {
-const VERSION='0.4.1';
+const VERSION='0.5.0';
 const REPO='https://github.com/dannywang94/workout-tracker';
 const EX={
  bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2','Dumbbell_Floor_Press'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb','Barbell_Bench_Press_-_Medium_Grip'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb','Barbell_Bench_Press_-_Medium_Grip']]},
@@ -141,7 +148,7 @@ const startW=(id,vi)=>{const q=EQ(id,vi);return(START[q]&&START[q][id])||START.d
 const nearest=(arr,x)=>arr.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
 function conv(w,from,to,vi){if(from===to)return r5(w*(vi===0?.7:vi===2?.85:1));if(from==='bb'&&to==='db2')return r5(w*.35);if(from==='db2'&&to==='bb')return nearest(BAR,w/.35);if(to==='db1')return r5(from==='bb'?w*.5:w);return r5(w)}
 function plates(w){w=+w;if(!w)return'';if(w<45)return'Under bar weight';if(w===45)return'Empty bar';let side=(w-45)/2;const out=[];for(const p of [45,35,25,10,5,2.5]){while(side>=p-1e-9){out.push(p);side-=p}}return`45 bar + ${out.join(' + ')} / side${side>0.01?' (approx.)':''}`}
-const blank=()=>({v:1,next:0,feel:'normal',bw:170,log:[],cur:null,notes:[],cal:[],tab:'today'});
+const blank=()=>({v:1,next:0,feel:'normal',bw:170,log:[],cur:null,notes:[],cal:[],hoops:[],tab:'today'});
 let S=blank(),storeOK=true,locked=false,kept=false;
 // Saved data we can't read is copied aside before anything writes over it. If the copy fails, never write.
 const BAD='workout-tracker-unreadable';
@@ -149,6 +156,7 @@ try{const raw=localStorage.getItem('workout-tracker');let s=null;try{s=JSON.pars
  if(s&&s.v)S=Object.assign(blank(),s);
  else if(raw!==null){locked=true;const old=localStorage.getItem(BAD);if(old!==raw)localStorage.setItem(old===null?BAD:`${BAD}-${Date.now()}`,raw);locked=false}}catch(e){storeOK=false}
 try{for(let i=0;i<localStorage.length;i++)if(localStorage.key(i).startsWith(BAD))kept=true}catch(e){}
+if(!Array.isArray(S.hoops))S.hoops=[];
 S.tab=S.cur?'today':S.tab||'today';S.err='';
 const save=()=>{if(locked)return;try{localStorage.setItem('workout-tracker',JSON.stringify(S))}catch(e){storeOK=false}};
 const $=id=>document.getElementById(id);
@@ -255,8 +263,107 @@ let restT=null,restEnd=0;
 function startRest(sec){restEnd=Date.now()+sec*1000;$('rest').hidden=false;clearInterval(restT);restT=setInterval(drawRest,250);drawRest()}
 function drawRest(){const left=Math.ceil((restEnd-Date.now())/1000);if(left<=0){clearInterval(restT);$('rest').innerHTML='<b>Go</b><span class="grow">Rest over: next set</span><button data-a="restx">Close</button>';try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}return}
  $('rest').innerHTML=`<b>${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</b><span class="grow">Rest</span><button data-a="rest15">+15s</button><button data-a="restx">Skip</button>`}
-function render(){$('tabs').innerHTML=[['today','Today'],['history','History'],['settings','Settings']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('');
- $('main').innerHTML={today:vToday,history:vHistory,settings:vSettings}[S.tab]();centreChips();save()}
+/* ---- Hoops: audio basketball session (speech + beeps, timer driven) ---- */
+const mmss=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const nv=x=>x==null?'–':x;
+function hoopsPlan(last){const B=[],C=[];let t=0;
+ const blk=(name,len,cues)=>{B.push({name,t,len});C.push({t,chime:1});cues.forEach(([o,x])=>C.push(Object.assign({t:t+o},typeof x==='string'?{say:x}:x)));t+=len};
+ blk('Intro',45,[[0,"Welcome to opening night. I don't care if this is a driveway, a park, or a gym you snuck into. Tonight, it's an arena. Here's the deal for the next 25 minutes: we warm up, we work, and we finish with a game-winner. You will sweat. You will chase this ball around. That's not sloppiness, that's cardio, and it's free. One rule: when I talk, you keep moving. Feet never stop. Ball in your hands. Let's go."]].concat(last&&last.ladder?[[36,"Last time you made it to spot "+last.ladder+" on the ladder. Let's beat that."]]:[]));
+ blk('Warm-up: ball handling',120,[
+  [0,"Start walking the perimeter of your space, anywhere, just move, dribbling right hand only. Head up. Eyes off the ball. If you can see the ball, you're cheating."],
+  [30,"Switch. Left hand only. Yes, your left hand feels like it belongs to someone else. That's normal. Keep walking."],
+  [60,"Now crossovers every third step. Walk, walk, cross. Walk, walk, cross. Little rhythm. Little swagger."],
+  [90,"Last one. Speed it up to a jog. Crossover whenever I clap."],
+  [96,{clap:1}],[102,{clap:1}],[108,{clap:1}],[108.8,{clap:1}],[110,"Oh, double! Stay with me!"]]);
+ blk('Warm-up: dynamic',120,[
+  [0,"Ball overhead, big circles around your body. Head, waist, knees, back up. Ten seconds each level."],
+  [30,"Now: five slow lunges forward, dribbling as you go. Then turn around, five back."],
+  [60,"Finish me with ten jump-stops: toss the ball out in front of you, chase it, jump-stop when you grab it, like you just caught a pass in traffic. Land loud. Land proud."],
+  [105,"Heart beating? Good. The arena doors are open."]]);
+ blk('The Ladder',300,[
+  [0,"First game: The Ladder. Five spots in an arc around the hoop. Two corners, two wings, top of the key. Close range is fine, this isn't a three-point contest. Yet. Rules: make TWO in a row at a spot to climb to the next one. Miss? You stay. And here's the cardio tax: every rebound, you sprint the ball back out to your spot. No walking your rebounds tonight. Walking rebounds is for people who don't want it. Goal: climb all five spots before I call time. Five minutes on the clock. Go!"],
+  [60,"Remember, TWO in a row. One make means nothing. Consistency is the whole game."],
+  [150,"Halfway. If you're stuck on a spot, take a breath, bend those knees. Tired legs make flat shots."],
+  [240,"One minute! If you're on your last spot, the crowd is standing up. If you're not, finish strong anyway. This ladder will be here next time."],
+  [288,"Time! Wherever you got to, remember that number. That's your ladder score. We beat it next session. Say your spot number out loud. Own it. We'll log it after."]]);
+ blk('Full Tank Layups',240,[
+  [0,"Layup block, but we're doing it game-speed. Start at the top of your space, as far from the hoop as you've got. Attack, layup, rebound, and dribble-sprint back to the start. That's one rep. First minute: right hand finishes only."],
+  [60,"Switch. Left hand finishes. Off the correct foot if you can, off any foot if you can't. Ugly and in beats pretty and out."],
+  [120,"Now alternate. Right, then left, every trip. And pick up the pace. You're on a fast break and the defense is catching up. They're always catching up."],
+  [180,"Last minute. Count your makes out loud. Every finish, say the number. Let the neighbors hear you."],
+  [230,"And rest. Walk it off. Big breaths. In through the nose, out through the mouth. You just ran more sprints than you think."]]);
+ blk('Breather',60,[
+  [0,"Sixty seconds. Walk slow circles, dribble soft."],
+  [8,"Quick scouting report on you: the ladder tested your hands, the layups tested your legs. This next one tests both, plus your brain. Hydrate if you've got water. If you don't, note to self: bring water. Coach's orders."],
+  [50,"Ten seconds. Find the free-throw line, or your best guess at one."]]);
+ blk('Pressure Cooker',300,[
+  [0,"Here's the situation. Every free throw you take, you're down one, no time on the clock. Make it: one point for you. Miss it: the other team scores, and you owe me five quick jumping jacks. That's the crowd noise you have to shoot through. But it's never just standing and shooting. After every attempt, make or miss, sprint to touch the baseline, come back, and reset at the line. Free throws are only hard when you're tired. So we stay tired. First to seven points wins the game. You versus the scoreboard. Five minutes. Shooters shoot. Go."],
+  [90,"Same routine every time. Breathe, bounce, shoot. Routines beat nerves."],
+  [180,"Check your score. Ahead? Don't get comfortable. Behind? Best comeback stories start right here."],
+  [270,"Thirty seconds. Whatever your score, make the last one count."],
+  [288,"Final score, you versus the scoreboard. Remember it."]]);
+ const fl=['Possession one.','Possession two. Down two.','Possession three.','Possession four. For the home crowd.','Halfway. Possession five.','Possession six. They doubled you. Doesn\'t matter.','Possession seven.','Possession eight. Down one.','Possession nine. Almost there.','Last one. Give it everything.'];
+ const fin=[[0,"Every kid who ever dribbled in a driveway knows this moment. Five, four, three. You've been counting it down your whole life. Now we do it for real, ten times. Ten possessions. Each one: start away from the hoop, I count down from five, you create your shot, dribble move, step-back, drive, your call, and let it fly before I hit zero. Make it: the arena erupts. Miss it: there's always another game. Sprint your rebound back and reset."]];
+ fl.forEach((x,k)=>{const o=38+14*k;fin.push([o,x]);['Five','Four','Three','Two','One'].forEach((n,j)=>fin.push([o+4+j,{say:n,cut:1}]));fin.push([o+9,{buzz:1}])});
+ blk('The Game Winner',180,fin);
+ blk('Cooldown',120,[
+  [0,"And the crowd goes home happy. Ball down. Walk slow laps while we stretch it out."],
+  [10,"Reach for the sky. Ten seconds."],
+  [25,"Fold down toward your toes. Ten seconds."],
+  [40,"Pull each arm across your chest."],
+  [55,"Tonight's box score: a ladder climbed, both hands tested on the break, a pressure game at the line, and ten game-winners attempted. That's a real workout wearing a basketball costume, which was the plan all along."],
+  [85,"Your homework is nothing. Your only job is to come back. The ladder remembers your score, and so do I."],
+  [105,"This was opening night. See you for game two."]]);
+ return{blocks:B,cues:C.sort((a,b)=>a.t-b.t),total:t}}
+let H=null,AC=null;
+const hasSpeech=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
+function hVoice(){try{const v=speechSynthesis.getVoices();return v.find(x=>/^en[-_](CA|US)/i.test(x.lang)&&x.localService)||v.find(x=>/^en/i.test(x.lang))||null}catch(e){return null}}
+function say(t,cut){if(!hasSpeech())return;try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),v=hVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=1.02;speechSynthesis.speak(u)}catch(e){}}
+function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function tone(f,d,v,ty){try{const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),n=a.currentTime;o.type=ty||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.2,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(a.destination);o.start(n);o.stop(n+d)}catch(e){}}
+function clap(){try{const a=ac();if(!a)return;const len=Math.floor(a.sampleRate*.08),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;g.gain.value=.8;s.connect(g);g.connect(a.destination);s.start()}catch(e){}}
+const hEl=()=>H?(H.base+(H.paused?0:Date.now()-H.since))/1000:0;
+function hBlock(el){const b=H.plan.blocks;let k=b.length-1;while(k>0&&b[k].t>el)k--;return k}
+async function hWake(){try{if(navigator.wakeLock&&H&&!H.wl)H.wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function hRelease(){try{H&&H.wl&&H.wl.release()}catch(e){}if(H)H.wl=null}
+function hStart(){H={plan:hoopsPlan(S.hoops[S.hoops.length-1]),i:0,base:0,since:Date.now(),paused:false,done:false,wl:null,confirm:false};ac();hWake();H.timer=setInterval(hoopsTick,250);hoopsTick()}
+function hFire(c){if(c.chime){tone(660,.22);setTimeout(()=>tone(880,.3),130)}else if(c.clap)clap();else if(c.buzz)tone(220,.5,.3,'square');else if(c.say)say(c.say,c.cut)}
+function hoopsTick(){if(!H||H.paused||H.done)return;const el=hEl(),P=H.plan;
+ while(H.i<P.cues.length&&P.cues[H.i].t<=el){const c=P.cues[H.i++];if(c.t<el-20)continue;hFire(c)}
+ if(el>=P.total){hEnd();render();return}
+ hDraw(el)}
+function hDraw(el){if(!$('h-name'))return;const b=H.plan.blocks,k=hBlock(el),c=b[k];$('h-name').textContent=c.name;$('h-left').textContent=mmss(Math.max(0,Math.ceil(c.t+c.len-el)));$('h-next').textContent=b[k+1]?'Next: '+b[k+1].name:'Last block';$('h-total').textContent=mmss(Math.max(0,Math.ceil(H.plan.total-el)))+' left in total';$('h-bar').style.width=Math.min(100,el/H.plan.total*100)+'%'}
+function hEnd(){if(!H||H.done)return;const el=Math.min(hEl(),H.plan.total);H.done=true;H.early=el<H.plan.total-5;clearInterval(H.timer);hRelease();if(H.early){try{speechSynthesis.cancel()}catch(e){}}H.min=Math.max(1,Math.round(el/60));H.kcal=Math.round(6*(S.bw/2.2046)*(H.min/60));H.res={ladder:null,pressure:null,winners:null}}
+function hClear(){if(H){clearInterval(H.timer);hRelease()}H=null;try{speechSynthesis.cancel()}catch(e){}}
+function hoopsAct(a,b){if(a!=='hp-end'&&H)H.confirm=false;
+ if(a==='hp-start'){if(!H&&hasSpeech())hStart()}
+ else if(a==='hp-test'){ac();say('Opening night. Can you hear me?',1);tone(660,.22)}
+ else if(!H)return;
+ else if(a==='hp-pause'){if(H.paused){H.paused=false;H.since=Date.now();hWake()}else{H.base+=Date.now()-H.since;H.paused=true;try{speechSynthesis.cancel()}catch(e){}}}
+ else if(a==='hp-skip'){const el=hEl(),bl=H.plan.blocks,k=hBlock(el);if(bl[k+1]){const to=bl[k+1].t,i=H.plan.cues.findIndex(c=>c.t>=to);H.base+=(to-el)*1000;H.i=i<0?H.plan.cues.length:i;try{speechSynthesis.cancel()}catch(e){}}else hEnd()}
+ else if(a==='hp-end'){if(H.confirm)hEnd();else H.confirm=true}
+ else if(a==='hp-pick'){const k=b.dataset.k,v=+b.dataset.v;H.res[k]=H.res[k]===v?null:v}
+ else if(a==='hp-save'){if(H.done){S.hoops.push(Object.assign({id:'opening-night',at:Date.now(),min:H.min,kcal:H.kcal,full:!H.early},H.res));hClear()}}
+ else if(a==='hp-discard'){hClear()}}
+document.addEventListener('visibilitychange',()=>{if(H&&!H.done&&!H.paused&&document.visibilityState==='visible'){H.wl=null;hWake();hoopsTick()}});
+function vHoops(){if(H&&H.done)return hResults();if(H)return hRun();
+ const L=S.hoops[S.hoops.length-1],ok=hasSpeech();
+ return'<h1>Hoops</h1><p class="mut" style="margin:0">Audio workout. Earbuds in, eyes off the screen.</p>'+
+ '<div class="card"><b>Opening Night</b><p class="mut" style="margin:2px 0 0">About 25 min, beginner to intermediate. A ball, a hoop and a little space. Ladder, layups, free throws and ten game-winners, with sprints built into every drill.</p></div>'+
+ (L?'<div class="card"><div class="li" style="border:0;padding:0"><span>Last time</span><span>'+new Date(L.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</span></div><div class="stats"><div><b>'+nv(L.ladder)+'</b><span>Ladder spot</span></div><div><b>'+nv(L.pressure)+'</b><span>Pressure score</span></div><div><b>'+nv(L.winners)+'</b><span>Game-winners</span></div></div></div>':'')+
+ (ok?'':'<p class="err">This browser can’t speak. Open the app in Safari or from your home screen.</p>')+
+ '<button class="btn" data-a="hp-start"'+(ok?'':' disabled')+'>Start Opening Night</button><button class="btn ghost" data-a="hp-test"'+(ok?'':' disabled')+'>Test voice</button>'+
+ '<p class="mut small">Test with your earbuds in first. Keep the screen on while you play; iPhone can stop web audio when it locks.</p>'}
+function hRun(){const c=H.plan.blocks[hBlock(hEl())];
+ return'<div class="hrun"><div><p class="mut" id="h-total" style="margin:0"></p><div class="hbar"><i id="h-bar"></i></div></div>'+
+ '<div class="hmid"><div class="mut">Now</div><h1 id="h-name">'+esc(c.name)+'</h1><div class="big" id="h-left">0:00</div><p class="mut" id="h-next"></p></div>'+
+ '<div><button class="btn" data-a="hp-pause">'+(H.paused?'Resume':'Pause')+'</button><div class="row2"><button class="btn ghost" data-a="hp-skip">Skip block</button><button class="btn ghost" data-a="hp-end">'+(H.confirm?'Tap again to end':'End')+'</button></div></div></div>'}
+function hResults(){const row=(k,label,from,to)=>{let c='';for(let v=from;v<=to;v++)c+='<button class="wchip'+(H.res[k]===v?' on':'')+'" data-a="hp-pick" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(H.res[k]===v)+'">'+v+'</button>';return'<div class="card"><b>'+label+'</b><div class="chips">'+c+'</div></div>'};
+ return'<h1>'+(H.early?'Session ended':'Nice work')+'</h1><p class="mut" style="margin:0">'+H.min+' min · about '+H.kcal+' kcal (estimate)</p>'+
+ row('ladder','Ladder spot reached',1,5)+row('pressure','Pressure Cooker score',0,7)+row('winners','Game-winners made',0,10)+
+ '<button class="btn" data-a="hp-save">Save</button><button class="btn ghost" data-a="hp-discard">Don’t save</button>'}
+function render(){$('tabs').innerHTML=[['today','Today'],['hoops','Hoops'],['history','History'],['settings','Settings']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('');
+ $('main').innerHTML={today:vToday,hoops:vHoops,history:vHistory,settings:vSettings}[S.tab]();centreChips();if(H&&!H.done&&S.tab==='hoops')hDraw(hEl());save()}
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);S.msg=ok}catch(e){S.msg='';S.err='Copy was blocked. Long-press to select instead.';S.show=t}render()}
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f&&S.cur){const i=+t.dataset.i,j=+t.dataset.j,ex=S.cur.ex[i],st=ex.sets[j],v=t.value.replace(/[^\d.]/g,'');ex.t=true;if(t.dataset.f!=='w'){st[t.dataset.f]=v;save();return}if(j===active(ex)){fillFwd(ex,j,v);for(let k=j+1;k<ex.sets.length;k++){const el=$(`w-${i}-${k}`);if(el)el.value=ex.sets[k].w}}else{st.w=v;st.edited=true}const wq=$(`wq-${i}`);if(wq){wq.innerHTML=chipRow(ex,i);centreChips()}save()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j;
@@ -284,6 +391,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='note'){const t=$('note').value.trim();if(!t){S.err='Write a note first.'}else{S.notes.push({t,at:Date.now()});S.msg='Saved. Tap Send to GitHub to get it into the next build.'}}
  else if(a==='send'){issue().list.forEach(n=>n.sent=Date.now());save();setTimeout(render);return}
  else if(a==='copynotes'){copy(S.notes.map(n=>`- ${new Date(n.at).toISOString().slice(0,10)}: ${n.t}`).join('\n'),'Notes copied.');return}
+ else if(a.slice(0,3)==='hp-'){hoopsAct(a,b)}
  else if(a==='export'){copy(JSON.stringify({app:'workout-tracker',version:VERSION,data:Object.assign({},S,{cur:null,summary:null,tab:'today'})}),'Backup copied. Paste it into a note or email to yourself.');return}
  else if(a==='import'){try{const o=JSON.parse($('imp').value);if(!o.data||!Array.isArray(o.data.log))throw 0;S=Object.assign(blank(),o.data);S.tab='settings';S.msg=`Restored ${S.log.length} workouts.`}catch(err){S.err='That doesn’t look like a backup from this app.'}}
  render();

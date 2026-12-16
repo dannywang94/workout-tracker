@@ -33,8 +33,18 @@
 - Finish with nothing marked Done no longer logs a workout or flips the day.
 - Saved data that can't be read is copied to `workout-tracker-unreadable` before anything is written; if the copy fails, nothing is written.
 
+## 2026-12-16 · v0.5.0 · Hoops audio workout
+- New Hoops tab: "Opening Night", a 25-minute audio basketball session run from the supplied script (intro, two warm-ups, The Ladder, Full Tank Layups, breather, Pressure Cooker, ten game-winner countdowns, cooldown).
+- The iPhone's built-in speech reads the script (no audio files, no outside services, works offline). Short chimes, claps and a buzzer are generated in the app. No music bed.
+- Timer-driven: one Start tap, then it runs. Screen shows the current block, time left and Pause / Skip block / End (End needs a second tap). Asks the phone to keep the screen on. Cues that are more than 20 seconds late (phone locked, app backgrounded) are skipped, not read out in a pile.
+- After the session: tap ladder spot (1-5), pressure score (0-7) and game-winners (0-10). They start blank and stay blank if not picked. Saved in `hoops` inside the existing `workout-tracker` data; old data loads unchanged. Next session's intro mentions the last ladder spot. kcal is a rough estimate (6 MET).
+- Today, History and lifting flow unchanged. Tests in tests/hoops.test.js use a fake clock and fake speech.
+- Not checked on a real iPhone: whether speech keeps going with the screen locked, and the ringer switch. The Test voice button is there for that.
+
 ## Next
 1. Confirm the Pages deploy works on iPhone and the home-screen icon installs.
 2. Try "Send to GitHub" on the iPhone home-screen app.
 3. Polish from real use.
 4. Sets done before an effort change are saved under the new effort, so the next Recover session can suggest the full weight rather than 80%, and the next +5 suggestion can use a different rep target.
+5. Try Opening Night on the iPhone with earbuds: voice level, timing against the drills, whether the screen stays on. Tell us what to retime.
+6. Hoops idea: show Hoops sessions in History; more scripted sessions (game two) once the first feels right.

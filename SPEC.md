@@ -17,3 +17,4 @@ Simple daily app for tracking two strength days, with easier and harder options 
 4. History, last-time comparison, progression
 5. Calories + Apple Watch entry + backup
 6. Feedback notes -> GitHub issues loop
+7. Hoops audio workout: scripted basketball session spoken through earbuds, timer driven, logs three numbers
