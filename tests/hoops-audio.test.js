@@ -153,3 +153,8 @@ test('a saved session shows as last time next visit and the data key is kept', a
   assert.match(env2.d.getElementById('main').textContent, /Last time/);
   assert.strictEqual(JSON.parse(env2.w.localStorage.getItem('workout-tracker')).hoops[0].ladder, 3);
 });
+
+test('the deploy workflow publishes the session audio file', () => {
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'deploy.yml'), 'utf8');
+  assert.match(wf, /cp -r [^\n]*hoops-opening-night\.mp3/);
+});
