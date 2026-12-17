@@ -129,7 +129,7 @@ textarea{min-height:90px}
 <nav class="tabs" id="tabs"></nav>
 <script>
 {
-const VERSION='0.9.2';
+const VERSION='0.9.3';
 const REPO='https://github.com/dannywang94/workout-tracker';
 const EX={
  bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2','Dumbbell_Floor_Press'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb','Barbell_Bench_Press_-_Medium_Grip'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb','Barbell_Bench_Press_-_Medium_Grip']]},
@@ -375,6 +375,16 @@ function hListen(){if(!H||!H.done)return;const SR=window.SpeechRecognition||wind
   r.onerror=e=>{if(!H||H.rec!==r)return;H.listening=false;H.heard=(e.error==='not-allowed'||e.error==='service-not-allowed')?'The microphone is blocked here. Tap the numbers instead.':'Did not catch that. Try again or tap the numbers.';if(S.tab==='hoops')render()};
   r.onend=()=>{if(H&&H.rec===r&&H.listening){H.listening=false;if(S.tab==='hoops')render()}};
   r.start()}catch(e){H.listening=false;H.heard='Voice entry did not start. Tap the numbers instead.'}}
+const LT={log:[],a:null,t0:0,iv:0};
+function ltLog(m){LT.log.push(((Date.now()-LT.t0)/1000).toFixed(0)+'s '+m);if(LT.log.length>50)LT.log.shift();if(document.visibilityState==='visible'&&S.tab==='hoops'&&!H)render()}
+function ltStop(){clearInterval(LT.iv);if(LT.a){try{LT.a.pause()}catch(e){}LT.a=null;ltLog('test stopped')}}
+function ltStart(){ltStop();LT.log=[];LT.t0=Date.now();hMix(true,false);try{const a=new Audio('hoops-q10.mp3');LT.a=a;a.preload='auto';
+ ['play','playing','pause','waiting','stalled','error','ended'].forEach(n=>a.addEventListener(n,()=>ltLog(n+' at '+a.currentTime.toFixed(0)+'s, screen '+document.visibilityState)));
+ const pr=a.play();if(pr&&pr.then)pr.then(()=>ltLog('started'),e=>ltLog('start refused: '+(e&&e.name)));
+ LT.iv=setInterval(()=>ltLog('check: '+(LT.a?(LT.a.paused?'PAUSED':'playing')+' at '+LT.a.currentTime.toFixed(0)+'s':'-')+', screen '+document.visibilityState),10000);
+ setTimeout(()=>{if(LT.a)ltStop()},120000)}catch(e){ltLog('error '+e.message)}}
+document.addEventListener('visibilitychange',()=>{if(LT.a)ltLog('screen '+document.visibilityState)});
+addEventListener('pagehide',()=>{if(LT.a)ltLog('page hidden')});
 let H=null,AC=null;
 const hasSpeech=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
 const NOVELTY=/^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph)\b/;
@@ -395,11 +405,11 @@ function hBlock(el){const b=H.plan.blocks;let k=b.length-1;while(k>0&&b[k].t>el)
 async function hWake(){try{if(navigator.wakeLock&&H&&!H.wl)H.wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function hRelease(){try{H&&H.wl&&H.wl.release()}catch(e){}if(H)H.wl=null}
 function hStart(){const au=HAOK===true,own=au&&curM()==='own'&&S.hoopsMix==='mix',x=curS();hMix(au,own);H={sk:S.hoopsSess&&SESS[S.hoopsSess]?S.hoopsSess:'on',src:x.files[curM()],title:x.name,plan:hoopsPlan(lastOf(x),S.hoopsSess),i:0,base:0,since:Date.now(),paused:false,done:false,wl:null,confirm:false,a:null};if(au)hAudio();else ac();hWake();H.timer=setInterval(hoopsTick,250);hoopsTick()}
-function hAudio(){try{const a=new Audio(H.src||HSRC);a.preload='auto';H.a=a;
+function hAudio(){try{const a=new Audio(H.src||HSRC);a.preload='auto';H.a=a;try{if(typeof Node!=='undefined'&&a instanceof Node){a.setAttribute('playsinline','');a.hidden=true;document.body.appendChild(a)}}catch(e){}
  a.addEventListener('ended',()=>{if(H&&H.a===a&&!H.done){hEnd();render()}});
  a.addEventListener('error',()=>hFallback(a));
- a.addEventListener('pause',()=>{if(H&&H.a===a&&!H.done&&!a.ended&&!H.paused){H.paused=true;if(S.tab==='hoops')render()}});
- a.addEventListener('play',()=>{if(H&&H.a===a&&!H.done&&H.paused){H.paused=false;if(S.tab==='hoops')render()}});
+ a.addEventListener('pause',()=>{try{navigator.mediaSession.playbackState='paused'}catch(e){}if(H&&H.a===a&&!H.done&&!a.ended&&!H.paused){H.paused=true;if(S.tab==='hoops')render()}});
+ a.addEventListener('play',()=>{try{navigator.mediaSession.playbackState='playing'}catch(e){}if(H&&H.a===a&&!H.done&&H.paused){H.paused=false;if(S.tab==='hoops')render()}});
  const pr=a.play();if(pr&&pr.catch)pr.catch(()=>hFallback(a));
  try{const ms=navigator.mediaSession;if(ms){ms.metadata=new MediaMetadata({title:H.title||'Hoops',artist:'Hoops'});ms.setActionHandler('play',()=>{if(H&&H.a&&H.paused)hoopsAct('hp-pause')});ms.setActionHandler('pause',()=>{if(H&&H.a&&!H.paused)hoopsAct('hp-pause')})}}catch(e){}
 }catch(e){H.a=null;hFallback(null)}}
@@ -410,12 +420,13 @@ function hoopsTick(){if(!H||H.paused||H.done)return;const el=hEl(),P=H.plan;
  if(H.a&&H.rc===undefined&&H.sk==='on'&&el>=33&&el<44)hRecap();
  if(el>=P.total||(H.a&&H.a.ended)){hEnd();render();return}
  hDraw(el)}
-function hRecap(){H.rc=null;const L=lastOf(SESS.on);if(!L||!(L.ladder>=1&&L.ladder<=5))return;try{const a=new Audio('hoops-recap-'+L.ladder+'.mp3');H.rc=a;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function hRecap(){H.rc=null;if(document.visibilityState==='hidden')return;const L=lastOf(SESS.on);if(!L||!(L.ladder>=1&&L.ladder<=5))return;try{const a=new Audio('hoops-recap-'+L.ladder+'.mp3');H.rc=a;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function hDraw(el){if(!$('h-name'))return;const b=H.plan.blocks,k=hBlock(el),c=b[k];$('h-name').textContent=c.name;$('h-left').textContent=mmss(Math.max(0,Math.ceil(c.t+c.len-el)));$('h-next').textContent=b[k+1]?'Next: '+b[k+1].name:'Last block';$('h-total').textContent=mmss(Math.max(0,Math.ceil(H.plan.total-el)))+' left in total';$('h-bar').style.width=Math.min(100,el/H.plan.total*100)+'%'}
-function hEnd(){if(!H||H.done)return;try{H.rc&&H.rc.pause()}catch(e){}try{H.rec&&H.rec.abort&&H.rec.abort()}catch(e){}const el=Math.min(hEl(),H.plan.total);H.done=true;H.early=el<H.plan.total-5;clearInterval(H.timer);hRelease();if(H.a){try{H.a.pause()}catch(e){}}if(H.early){try{speechSynthesis.cancel()}catch(e){}}H.min=Math.max(1,Math.round(el/60));H.eff='solid';H.kcal=hKcal(H.min,H.eff);H.res={ladder:null,pressure:null,winners:null}}
-function hClear(){if(H){try{H.rc&&H.rc.pause()}catch(e){}try{H.rec&&H.rec.abort&&H.rec.abort()}catch(e){}clearInterval(H.timer);hRelease();if(H.a){try{H.a.pause()}catch(e){}}}H=null;try{speechSynthesis.cancel()}catch(e){}}
+function hEnd(){if(!H||H.done)return;try{if(H.a&&H.a.parentNode)H.a.parentNode.removeChild(H.a)}catch(e){}try{H.rc&&H.rc.pause()}catch(e){}try{H.rec&&H.rec.abort&&H.rec.abort()}catch(e){}const el=Math.min(hEl(),H.plan.total);H.done=true;H.early=el<H.plan.total-5;clearInterval(H.timer);hRelease();if(H.a){try{H.a.pause()}catch(e){}}if(H.early){try{speechSynthesis.cancel()}catch(e){}}H.min=Math.max(1,Math.round(el/60));H.eff='solid';H.kcal=hKcal(H.min,H.eff);H.res={ladder:null,pressure:null,winners:null}}
+function hClear(){if(H){try{if(H.a&&H.a.parentNode)H.a.parentNode.removeChild(H.a)}catch(e){}try{H.rc&&H.rc.pause()}catch(e){}try{H.rec&&H.rec.abort&&H.rec.abort()}catch(e){}clearInterval(H.timer);hRelease();if(H.a){try{H.a.pause()}catch(e){}}}H=null;try{speechSynthesis.cancel()}catch(e){}}
 function hoopsAct(a,b){if(a!=='hp-end'&&H)H.confirm=false;
  if(a==='hp-start'){if(!H&&(HAOK===true||(hasSpeech()&&!curS().blocks)))hStart()}
+ else if(a==='hp-lt'){if(!H){if(LT.a)ltStop();else ltStart()}}
  else if(a==='hp-sess'){if(!H&&SESS[b.dataset.v])S.hoopsSess=b.dataset.v}
  else if(a==='hp-mix'){if(!H&&(b.dataset.v==='pause'||b.dataset.v==='mix'))S.hoopsMix=b.dataset.v}
  else if(a==='hp-mode'){if(!H&&MODES[b.dataset.v])S.hoopsMode=b.dataset.v}
@@ -445,6 +456,7 @@ function vHoops(){if(H&&H.done)return hResults();if(H)return hRun();
  (ok?'':'<p class="err">'+esc(S.err||(x.blocks?'This session needs its recorded audio. Check your connection and try again.':'This browser can’t speak. Open the app in Safari or from your home screen.'))+'</p>')+
  '<button class="btn" data-a="hp-start"'+(ok?'':' disabled')+'>Start '+esc(x.name)+'</button>'+(au||x.blocks?'':'<button class="btn ghost" data-a="hp-test"'+(ok?'':' disabled')+'>Test voice</button>')+
  (au?(own?'<p class="mut small">Coach only: tap Start, then press play in Spotify. If the coach goes quiet when Spotify starts, iPhone isn’t letting them share; use Coach + music instead.</p>':'<p class="mut small">The music is built into the workout, so you don’t need Spotify. Starting it may pause whatever else is playing.</p>'):'<p class="mut small">Want music? Start your playlist in Spotify first, then come back here and tap Start. Your music should dip while the coach talks. This app can’t control Spotify itself.</p>')+
+ (au&&!H?'<div class="card"><b>Lock-screen test</b><p class="mut small" style="margin:2px 0 8px">Tap Start test, lock your phone, wait about 40 seconds, then unlock. Music should keep playing. The log below shows what iPhone did.</p><button class="btn ghost" data-a="hp-lt">'+(LT.a?'Stop test':'Start test')+'</button>'+(LT.log.length?'<div class="mut small" style="margin-top:8px;line-height:1.4">'+LT.log.slice(-14).map(esc).join('<br>')+'</div>':'')+'</div>':'')+
  '<p class="mut small">Warm up, keep your space clear and stop if anything hurts. Not medical advice.</p><p class="mut small">Test with your earbuds in first. Keep the screen on while you play; iPhone can stop web audio when it locks.</p>'}
 function hVoiceUI(){const all=hVoices(),cur=hVoice();if(!all.length)return'';const good=all.some(v=>/premium|enhanced|siri/i.test(v.name+' '+(v.voiceURI||'')));
  return'<div class="fld"><label for="hvoice">Coach voice</label><select id="hvoice" class="sel">'+all.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(cur&&cur.voiceURI===v.voiceURI?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select>'+(good?'':'<p class="mut small" style="margin:6px 0 0">Only basic voices found. For a more natural one, search Settings for "Voices" and download an Enhanced or Premium English voice. Safari doesn\u2019t always list them.</p>')+'</div>'}

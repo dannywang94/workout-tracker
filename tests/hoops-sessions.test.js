@@ -18,7 +18,7 @@ function open(storage, { rec } = {}) {
       Object.defineProperty(win.navigator, 'audioSession', { value: { set type(v) { sessionTypes.push(v); } }, configurable: true });
       win.Audio = function (src) {
         const L = {}; this.src = src; this.currentTime = 0; this.paused = true; this.ended = false; this.calls = [];
-        this.addEventListener = (n, f) => (L[n] = L[n] || []).push(f);
+        this.addEventListener = (n, f) => (L[n] = L[n] || []).push(f); this.fire = n => (L[n] || []).forEach(f => f());
         this.play = () => { this.calls.push('play'); this.paused = false; return Promise.resolve(); };
         this.pause = () => { this.calls.push('pause'); this.paused = true; };
         audios.push(this);
@@ -215,3 +215,23 @@ test('hostile or unknown session ids and modes in saved data are dropped, not tr
   assert.deepStrictEqual(env.errors, []);
 });
 
+
+test('no spoken recap while the screen is locked (a second audio can disturb the background session)', async () => {
+  const env = open(withHoops([{ id: 'opening-night', at: 5, min: 25, kcal: 200, full: true, ladder: 3 }])); await ready(env);
+  click(env.d, '[data-a=hp-start]');
+  Object.defineProperty(env.d, 'visibilityState', { value: 'hidden', configurable: true });
+  env.audios[0].currentTime = 34; env.tick(); env.tick();
+  assert.strictEqual(env.audios.length, 1);
+});
+
+test('lock-screen test plays a short track and logs what the system did', async () => {
+  const env = open(); await ready(env);
+  click(env.d, '[data-a=hp-lt]');
+  assert.match(env.audios[0].src, /hoops-q10\.mp3$/);
+  env.audios[0].fire('pause');
+  assert.match(env.d.getElementById('main').textContent, /pause at 0s, screen visible/);
+  click(env.d, '[data-a=hp-lt]');
+  assert.ok(env.audios[0].calls.includes('pause'));
+  assert.match(env.d.getElementById('main').textContent, /test stopped/);
+  assert.deepStrictEqual(env.errors, []);
+});
