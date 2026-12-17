@@ -117,7 +117,7 @@
 - New Hoops "Lock-screen test" card: plays the Quick 10 track and logs play, pause, stall and screen events (checks every 10 s), so we can see exactly what iPhone did when the phone locked. Needs the user to run it and report the log.
 - Known iOS limits to remember: Web Audio (AudioContext) is suspended on lock, so this app must stay on plain audio elements; a paused web app can stop responding to lock-screen controls after about 30 s.
 
-## 2026-12-17 · v0.9.4 · sets keep the effort they were done at
+## v0.9.4 · 2026-12-17 · sets keep the effort they were done at
 - Changing an exercise's effort part way no longer relabels the sets you had already marked Done.
 - The next suggestion goes by your non-Recover sets when there are any, and does not add 5 lb if you mixed Recover sets with other sets.
 - Also fixed: reloading on the finish screen made every lift say "first time" and kept a watch calorie entry out of History.
