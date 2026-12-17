@@ -232,8 +232,7 @@ test('after only Done taps, Recover lowers the remaining set and leaves the done
   assert.deepStrictEqual(env.errors, []);
 });
 
-test('heavy Done sets are not relabelled Recover by a later effort change',
-  { todo: 'BUG: next Recover suggests the full weight' }, () => {
+test('heavy Done sets are not relabelled Recover by a later effort change', () => {
   const env = start();
   tick(env, 0, 0);
   eff(env, 'recover');
@@ -244,4 +243,170 @@ test('heavy Done sets are not relabelled Recover by a later effort change',
   click(env.d, '[data-a=start]');
   ver(env, 1);
   assert.strictEqual(+bench(env)[0].sets[0].w, 80);
+});
+
+// Sets keep the effort they were done at (set.f).
+const mk = (w, r, f) => Object.assign({ w, r, done: true }, f ? { f } : {});
+const logged = (sets, feel = 'normal', vi = 1) => ({ day: 0, feel, end: Date.now() - 864e5, min: 30, kcal: 200,
+  ex: [{ id: 'bench', feel, vi, sets }] });
+const store = (...log) => JSON.stringify({ v: 1, next: 0, feel: 'normal', log });
+// Next bench suggestion (Standard version) at a given effort.
+function nextPlan(storage, feel) {
+  const env = open(storage);
+  click(env.d, `[data-a=feel][data-v=${feel}]`);
+  click(env.d, '[data-a=start]');
+  if (bench(env)[0].vi !== 1) ver(env, 1);
+  const tip = env.d.querySelector('.ex .tip');
+  assert.deepStrictEqual(env.errors, []);
+  return { w: +bench(env)[0].sets[0].w, tip: tip ? tip.textContent : '' };
+}
+const reload = env => open(env.w.localStorage.getItem(KEY));
+
+test('a Done set keeps f through later effort changes; set counts unchanged', () => {
+  const env = start();
+  tick(env, 0, 0);
+  for (const [f, n] of [['recover', 2], ['push', 4], ['normal', 3]]) {
+    eff(env, f);
+    assert.strictEqual(bench(env)[0].sets.length, n, f);
+    assert.strictEqual(bench(env)[0].sets[0].f, 'normal', f);
+    assert.ok(bench(env)[0].sets.slice(1).every(s => !('f' in s)), f);
+  }
+  assert.deepStrictEqual(env.errors, []);
+});
+
+test('unticking drops f; ticking again counts at the new effort', () => {
+  const env = start();
+  tick(env, 0, 0); eff(env, 'recover');
+  tick(env, 0, 0);
+  assert.ok(!('f' in bench(env)[0].sets[0]));
+  tick(env, 0, 0);
+  assert.strictEqual(bench(env)[0].sets[0].f ?? bench(env)[0].feel, 'recover');
+  eff(env, 'push');
+  assert.strictEqual(bench(env)[0].sets[0].f, 'recover');
+});
+
+test('a merged Done set keeps f after version and effort changes', () => {
+  const env = start();
+  tick(env, 0, 0);
+  ver(env, 0); eff(env, 'recover'); ver(env, 1);
+  const list = bench(env);
+  assert.strictEqual(list.length, 1);
+  assert.strictEqual(list[0].feel, 'recover');
+  assert.strictEqual(list[0].sets[0].done, true);
+  assert.strictEqual(list[0].sets[0].f, 'normal');
+  assert.deepStrictEqual(env.errors, []);
+});
+
+test('an old log without f loads cleanly and suggests as before', () => {
+  const old = store(logged([mk(100, 12), mk(100, 12), mk(100, 12)]));
+  const env = open(old);
+  assert.strictEqual(env.w.localStorage.getItem(BAD), null);
+  assert.strictEqual(saved(env).log.length, 1);
+  assert.ok(saved(env).log[0].ex[0].sets.every(s => !('f' in s)));
+  const n = nextPlan(old, 'normal');
+  assert.strictEqual(n.w, 105);
+  assert.match(n.tip, /12 reps on every set/);
+  assert.deepStrictEqual(nextPlan(old, 'recover'), { w: 80, tip: '' });
+});
+
+test('an unknown f skips the entry and keeps the raw data aside', () => {
+  for (const f of ['bogus', 'toString', '__proto__', 1]) {
+    const raw = store(logged([mk(100, 12, f)]));
+    const env = open(raw);
+    assert.strictEqual(env.w.localStorage.getItem(BAD), raw, String(f));
+    assert.strictEqual(saved(env).log.length, 0, String(f));
+    assert.deepStrictEqual(env.errors, []);
+  }
+});
+
+test('a stamped set survives reload and export/import', async () => {
+  const env = start();
+  tick(env, 0, 0); eff(env, 'recover');
+  assert.strictEqual(bench(reload(env))[0].sets[0].f, 'normal');
+  finishAll(env, 80);
+  click(env.d, '[data-a=home]');
+  let text = '';
+  Object.defineProperty(env.w.navigator, 'clipboard', { value: { writeText: async t => { text = t; } } });
+  click(env.d, '[data-a=tab][data-v=settings]');
+  click(env.d, '[data-a=export]');
+  await new Promise(r => setTimeout(r, 0));
+  const other = open();
+  click(other.d, '[data-a=tab][data-v=settings]');
+  other.d.getElementById('imp').value = text;
+  click(other.d, '[data-a=import]');
+  const sets = saved(reload(other)).log[0].ex[0].sets;
+  assert.strictEqual(sets[0].f, 'normal');
+  assert.strictEqual(other.w.localStorage.getItem(BAD), null);
+  assert.deepStrictEqual([...env.errors, ...other.errors], []);
+});
+
+test('mixed Normal and Recover sets: next goes by the Normal ones, no +5', () => {
+  const s = store(logged([mk(100, 12, 'normal'), mk(80, 10)], 'recover'));
+  assert.deepStrictEqual(nextPlan(s, 'normal'), { w: 100, tip: '' });
+  assert.deepStrictEqual(nextPlan(s, 'recover'), { w: 80, tip: '' });
+});
+
+test('an all-Recover log is not reduced a second time', () => {
+  const s = store(logged([mk(80, 10), mk(80, 10)], 'recover'));
+  assert.deepStrictEqual(nextPlan(s, 'recover'), { w: 80, tip: '' });
+});
+
+test('Push and Normal sets all at 12 reps still suggest +5', () => {
+  const s = store(logged([mk(100, 12, 'push'), mk(100, 12, 'push'), mk(100, 12)]));
+  const n = nextPlan(s, 'normal');
+  assert.strictEqual(n.w, 105);
+  assert.match(n.tip, /12 reps on every set/);
+});
+
+test('History and "Compared with last time" ignore the stamp', () => {
+  const render = f => {
+    const prev = logged([mk(100, 10), mk(100, 10)]);
+    prev.end -= 864e5;
+    // Finish from a saved in-progress workout, so the summary compares against the log.
+    const { ex } = logged([mk(105, 10, f), mk(105, 10, f)]);
+    const env = open(JSON.stringify({ v: 1, next: 0, feel: 'normal', log: [prev], cur: { day: 0, feel: 'normal', start: Date.now(), ex } }));
+    click(env.d, '[data-a=finish]');
+    const main = () => env.d.getElementById('main').innerHTML;
+    const sum = main();
+    click(env.d, '[data-a=home]');
+    click(env.d, '[data-a=tab][data-v=history]');
+    assert.deepStrictEqual(env.errors, []);
+    return [sum, main()];
+  };
+  const plain = render(), stamped = render('normal');
+  assert.match(plain[0], /Compared with last time.*▲ more/);
+  assert.deepStrictEqual(stamped, plain);
+});
+
+test('full workout with a mid-way effort change finishes and reloads cleanly', () => {
+  const env = start();
+  tick(env, 0, 0); eff(env, 'push'); tick(env, 0, 1); eff(env, 'recover');
+  finishAll(env, 50);
+  const again = reload(env);
+  assert.match(again.d.getElementById('main').textContent, /Compared with last time/);
+  assert.deepStrictEqual(saved(again).log[0].ex[0].sets.map(s => s.f), ['normal', 'push']);
+  click(again.d, '[data-a=home]');
+  click(again.d, '[data-a=tab][data-v=history]');
+  assert.match(again.d.getElementById('main').textContent, /Bench press/);
+  assert.strictEqual(again.w.localStorage.getItem(BAD), null);
+  assert.ok(!again.d.getElementById('oops'));
+  assert.deepStrictEqual([...env.errors, ...again.errors], []);
+});
+
+test('reload on the finish summary keeps the comparison and saves watch calories to History', () => {
+  const sets = () => [0, 1, 2].map(() => ({ w: 100, r: 10, done: true }));
+  const entry = (end, extra) => Object.assign({ day: 0, feel: 'normal', start: end - 18e5, end, min: 30, kcal: 200,
+    ex: [{ id: 'bench', feel: 'normal', vi: 1, sets: sets() }] }, extra);
+  const now = Date.now();
+  // watch was typed on the reloaded copy by an older version: it is carried over to the log entry
+  const env = open(JSON.stringify({ v: 1, next: 1, feel: 'normal', log: [entry(now - 864e5), entry(now)],
+    summary: entry(now, { watch: 333 }) }));
+  assert.match(env.d.querySelector('#main').textContent, /same/);
+  assert.doesNotMatch(env.d.querySelector('#main').textContent, /first time/);
+  env.d.querySelector('#watch').value = '380';
+  click(env.d, '[data-a=watch]');
+  const saved = JSON.parse(env.w.localStorage.getItem('workout-tracker'));
+  assert.strictEqual(saved.log[1].watch, 380);
+  assert.strictEqual(saved.log.length, 2);
+  assert.deepStrictEqual(env.errors, []);
 });

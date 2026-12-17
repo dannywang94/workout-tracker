@@ -51,10 +51,9 @@
 1. Confirm the Pages deploy works on iPhone and the home-screen icon installs.
 2. Try "Send to GitHub" on the iPhone home-screen app.
 3. Polish from real use.
-4. Sets done before an effort change are saved under the new effort, so the next Recover session can suggest the full weight rather than 80%, and the next +5 suggestion can use a different rep target.
-5. Try Opening Night on the iPhone with earbuds: voice level, timing against the drills, whether the screen stays on. Tell us what to retime.
-6. Hoops idea: show Hoops sessions in History; more scripted sessions (game two) once the first feels right.
-7. Natural voice: generate the script as audio files (neural voice), add a music bed baked in or ducked, and play them instead of device speech. Needs a way to generate the audio and a decision on Spotify mixing, since playing audio files may pause Spotify on iPhone.
+4. Try Opening Night on the iPhone with earbuds: voice level, timing against the drills, whether the screen stays on. Tell us what to retime.
+5. Hoops idea: show Hoops sessions in History; more scripted sessions (game two) once the first feels right.
+6. Natural voice: generate the script as audio files (neural voice), add a music bed baked in or ducked, and play them instead of device speech. Needs a way to generate the audio and a decision on Spotify mixing, since playing audio files may pause Spotify on iPhone.
 
 
 ## v0.6.0 - Hoops plays the recorded session
@@ -117,3 +116,9 @@
 - Changes that remove likely causes: the spoken recap no longer starts while the screen is locked (a second audio element ending in the background can close the page's audio session); the main audio element is now attached to the page with `playsinline`; `mediaSession.playbackState` is kept in sync.
 - New Hoops "Lock-screen test" card: plays the Quick 10 track and logs play, pause, stall and screen events (checks every 10 s), so we can see exactly what iPhone did when the phone locked. Needs the user to run it and report the log.
 - Known iOS limits to remember: Web Audio (AudioContext) is suspended on lock, so this app must stay on plain audio elements; a paused web app can stop responding to lock-screen controls after about 30 s.
+
+## v0.9.4 · sets keep the effort they were done at
+- Changing an exercise's effort part way no longer relabels the sets you had already marked Done.
+- The next suggestion goes by your non-Recover sets when there are any, and does not add 5 lb if you mixed Recover sets with other sets.
+- Also fixed: reloading on the finish screen made every lift say "first time" and kept a watch calorie entry out of History.
+- Older saved workouts load unchanged and give the same suggestions as before.

@@ -129,7 +129,7 @@ textarea{min-height:90px}
 <nav class="tabs" id="tabs"></nav>
 <script>
 {
-const VERSION='0.9.3';
+const VERSION='0.9.4';
 const REPO='https://github.com/dannywang94/workout-tracker';
 const EX={
  bench:{n:'Bench press',v:[['Dumbbell floor press','Back flat on the floor, elbows stop at the floor. Easier on shoulders.','db2','Dumbbell_Floor_Press'],['Bench press','Feet planted, bar to mid-chest, press up and slightly back.','bb','Barbell_Bench_Press_-_Medium_Grip'],['Paused bench press','Pause 1 second on the chest, then press. Same weight feels heavier.','bb','Barbell_Bench_Press_-_Medium_Grip']]},
@@ -158,7 +158,7 @@ const BAD='workout-tracker-unreadable';
 // the untouched original is copied aside first, so nothing is lost.
 const fin=x=>typeof x==='number'&&isFinite(x),rng=(x,a,b)=>fin(x)&&x>=a&&x<=b,numStr=x=>fin(x)||(typeof x==='string'&&/^\d{0,6}(\.\d{0,3})?$/.test(x));
 function okEntry(l,done){if(!l||typeof l!=='object'||!(l.day===0||l.day===1)||!FEEL[l.feel]||(l.start!=null&&!fin(l.start))||!Array.isArray(l.ex)||l.ex.length>20)return false;
- if(!l.ex.every(e=>e&&typeof e==='object'&&Object.prototype.hasOwnProperty.call(EX,e.id)&&Number.isInteger(e.vi)&&e.vi>=0&&e.vi<EX[e.id].v.length&&FEEL[e.feel]&&Array.isArray(e.sets)&&e.sets.length>0&&e.sets.length<=12&&e.sets.every(t=>t&&typeof t==='object'&&numStr(t.w==null?'':t.w)&&numStr(t.r==null?'':t.r)&&typeof t.done==='boolean')))return false;
+ if(!l.ex.every(e=>e&&typeof e==='object'&&Object.prototype.hasOwnProperty.call(EX,e.id)&&Number.isInteger(e.vi)&&e.vi>=0&&e.vi<EX[e.id].v.length&&FEEL[e.feel]&&Array.isArray(e.sets)&&e.sets.length>0&&e.sets.length<=12&&e.sets.every(t=>t&&typeof t==='object'&&numStr(t.w==null?'':t.w)&&numStr(t.r==null?'':t.r)&&typeof t.done==='boolean'&&(t.f==null||['recover','normal','push'].includes(t.f)))))return false;
  return !done||(rng(l.end,0,4e12)&&rng(l.min,0,1440)&&rng(l.kcal,0,10000)&&(l.watch==null||rng(l.watch,0,5000)))}
 function okHoops(h){return h&&typeof h==='object'&&fin(h.at)&&rng(h.min,0,1440)&&rng(h.kcal,0,10000)&&typeof h.full==='boolean'&&(h.ladder==null||(Number.isInteger(h.ladder)&&h.ladder>=1&&h.ladder<=5))&&(h.pressure==null||(Number.isInteger(h.pressure)&&h.pressure>=0&&h.pressure<=7))&&(h.winners==null||(Number.isInteger(h.winners)&&h.winners>=0&&h.winners<=10))&&(h.effort==null||['easy','solid','allout'].includes(h.effort))&&(h.watch==null||rng(h.watch,0,5000))&&(h.id==null||['opening-night','quick-10','game-7'].includes(h.id))}
 function clean(o){const r=blank();let bad=0;const arr=(k,ok,max)=>{const a=Array.isArray(o[k])?o[k]:[];if(!Array.isArray(o[k])&&o[k]!==undefined)bad++;r[k]=a.filter(x=>ok(x)||(bad++,false)).slice(-max)};
@@ -181,6 +181,8 @@ try{const raw=localStorage.getItem('workout-tracker');let s=null;try{s=JSON.pars
  else if(raw!==null)bak(raw)}catch(e){storeOK=false}
 try{for(let i=0;i<localStorage.length;i++)if(localStorage.key(i).startsWith(BAD))kept=true}catch(e){}
 if(!Array.isArray(S.hoops))S.hoops=[];
+// After a reload the open summary is a separate copy: point it back at its History entry so comparisons and watch calories work.
+if(S.summary){const m=S.log.find(l=>l.end===S.summary.end);if(m){if(S.summary.watch)m.watch=S.summary.watch;S.summary=m}}
 S.tab=S.cur?'today':S.tab||'today';S.err='';
 const save=()=>{if(locked)return;try{localStorage.setItem('workout-tracker',JSON.stringify(S))}catch(e){storeOK=false}};
 const $=id=>document.getElementById(id);
@@ -189,12 +191,18 @@ window.addEventListener('error',oops);window.addEventListener('unhandledrejectio
 const r5=x=>Math.max(0,Math.round(x/5)*5);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function last(id,vi){for(let i=S.log.length-1;i>=0;i--){const e=S.log[i].ex.find(x=>x.id===id&&x.vi===vi&&x.sets.some(s=>s.done));if(e)return{e,s:S.log[i]}}return null}
+// A Done set counts at the effort it was done under: s.f if stamped, otherwise the entry's effort.
+const effort=(e,s)=>s.f||e.feel||'normal';
+const stamp=e=>e.sets.forEach(s=>{if(s.done&&!s.f)s.f=e.feel});
+// Sets the next suggestion is based on: Done sets that weren't Recover, or all Done sets if every one was.
+function ref(e){const done=e.sets.filter(s=>s.done),hard=done.filter(s=>effort(e,s)!=='recover');return hard.length?hard:done}
 function plan(id,feel,vi){const F=FEEL[feel],L=last(id,vi),Ln=last(id,1);let w=null,tip='';
- if(L){const ws=L.e.sets.filter(s=>s.done).map(s=>+s.w||0),top=Math.max(...ws);const hit=L.e.sets.filter(s=>s.done).every(s=>+s.r>=FEEL[L.e.feel||'normal'].hi);
-  w=feel==='recover'&&L.e.feel!=='recover'?r5(top*F.mult):top;
-  if(hit&&feel!=='recover'&&W(id,vi)){w=top+5;tip=`You hit ${FEEL[L.e.feel||'normal'].hi} reps on every set last time. Try ${w} ${UNIT(id,vi)}.`}}
- else if(vi!==1&&Ln&&W(id,vi)){const top=Math.max(...Ln.e.sets.filter(s=>s.done).map(s=>+s.w||0));w=conv(top,EQ(id,1),EQ(id,vi),vi);tip=`First time on this version: about ${w} ${UNIT(id,vi)}, based on your ${top} lb ${EX[id].v[1][0].toLowerCase()}.`}
- const reps=L?Math.min(F.hi,Math.max(F.lo,Math.round(L.e.sets.filter(s=>s.done).reduce((a,s)=>a+(+s.r||0),0)/Math.max(1,L.e.sets.filter(s=>s.done).length)))):F.hi;
+ const R=L?ref(L.e):[];
+ if(L){const top=Math.max(...R.map(s=>+s.w||0)),was=effort(L.e,R[0]);const hit=R.length===doneN(L.e.sets)&&R.every(s=>+s.r>=FEEL[effort(L.e,s)].hi);
+  w=feel==='recover'&&was!=='recover'?r5(top*F.mult):top;
+  if(hit&&feel!=='recover'&&W(id,vi)){w=top+5;tip=`You hit ${FEEL[was].hi} reps on every set last time. Try ${w} ${UNIT(id,vi)}.`}}
+ else if(vi!==1&&Ln&&W(id,vi)){const top=Math.max(...ref(Ln.e).map(s=>+s.w||0));w=conv(top,EQ(id,1),EQ(id,vi),vi);tip=`First time on this version: about ${w} ${UNIT(id,vi)}, based on your ${top} lb ${EX[id].v[1][0].toLowerCase()}.`}
+ const reps=L?Math.min(F.hi,Math.max(F.lo,Math.round(R.reduce((a,s)=>a+(+s.r||0),0)/R.length))):F.hi;
  return{sets:F.sets,w,reps,tip,L}}
 function newSession(){const day=DAYS[S.next],F=FEEL[S.feel];
  S.cur={day:S.next,feel:S.feel,start:Date.now(),ex:day.ex.map(id=>exState(id,S.feel,F.v))};save()}
@@ -206,7 +214,7 @@ function setFeel(c,i,feel){const e=c.ex[i];if(feel===e.feel)return;
  const p=plan(e.id,feel,e.vi),left=p.sets-priorN(c.ex,e.id),done=doneN(e.sets);
  if(!e.t&&!done){c.ex[i]=exState(e.id,feel,e.vi,Math.max(1,left));return}
  const need=Math.max(done?0:1,left-done),l=e.sets[e.sets.length-1];let k=0;
- e.feel=feel;e.sets=e.sets.filter(s=>s.done||k++<need);
+ stamp(e);e.feel=feel;e.sets=e.sets.filter(s=>s.done||k++<need);
  while(k++<need)e.sets.push({w:l.w,r:l.r,done:false});
  // Only Done taps so far: the sets still to do follow the new effort.
  if(!e.t)e.sets.forEach(s=>{if(!s.done){if(p.w!=null)s.w=p.w;s.r=p.reps}})}
@@ -214,6 +222,7 @@ function setVersion(c,i,vi){const e=c.ex[i];if(vi===e.vi)return;
  const old=c.ex.find(x=>x.id===e.id&&x.part&&x.vi===vi),done=e.sets.filter(s=>s.done),had=old?old.sets:[];
  const list=c.ex.filter(x=>x!==old&&(x!==e||done.length)),spot=c.ex.slice(0,i).filter(x=>x!==old).length;
  if(done.length){e.sets=done;e.part=true}
+ if(old)stamp(old);
  let n=Math.max(0,plan(e.id,e.feel,vi).sets-priorN(list,e.id)-had.length);if(!n&&!had.length)n=1;
  const x=exState(e.id,e.feel,vi,n),top=had.filter(s=>s.done).pop();if(top)x.sets.forEach(s=>{s.w=top.w;s.r=top.r});x.sets=[...had,...x.sets];if(e.g)x.g=e.g;if(old)x.t=true;
  const at=list.reduce((a,y,k)=>y.id===e.id&&y.part?k+1:a,-1);list.splice(at<0?spot:at,0,x);c.ex=list}
@@ -487,7 +496,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='adj'){const e=c.ex[i],s=e.sets[j],f=b.dataset.f;e.t=true;const blank=f==='w'&&!(+s[f]);const v=blank?startW(e.id,e.vi):Math.max(0,(+s[f]||0)+ +b.dataset.d);if(f==='w')fillFwd(e,j,v);else s[f]=v}
  else if(a==='guide'){c.ex[i].g=!c.ex[i].g}
  else if(a==='wchip'){const e=c.ex[i];e.t=true;fillFwd(e,active(e),+b.dataset.v)}
- else if(a==='done'){const e=c.ex[i],s=e.sets[j];if(!s.done&&W(e.id,e.vi)&&!(+s.w)){S.flash=i;render();S.flash=null;return}s.done=!s.done;if(s.done)startRest(FEEL[e.feel].rest)}
+ else if(a==='done'){const e=c.ex[i],s=e.sets[j];if(!s.done&&W(e.id,e.vi)&&!(+s.w)){S.flash=i;render();S.flash=null;return}s.done=!s.done;if(!s.done)delete s.f;if(s.done)startRest(FEEL[e.feel].rest)}
  else if(a==='addset'){const s=c.ex[i].sets;const l=s[s.length-1];s.push({w:l.w,r:l.r,done:false})}
  else if(a==='delset'){const s=c.ex[i].sets;if(s.length>1)s.pop()}
  else if(a==='finish'){if(!c.ex.some(e=>doneN(e.sets))){S.err='Nothing marked Done yet. Tap Done on a set, or Discard workout.';render();$('main').scrollTop=$('main').scrollHeight;return}const min=Math.max(1,Math.round((Date.now()-c.start)/60000));const entry=Object.assign({},c,{end:Date.now(),min,kcal:estKcal(min,c.feel)});S.log.push(entry);S.summary=entry;S.cur=null;S.next=1-c.day;clearInterval(restT);$('rest').hidden=true}

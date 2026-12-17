@@ -6,7 +6,7 @@ Simple daily app for tracking two strength days, with easier and harder options 
 - **Day 1:** bench press, goblet squat, deadlift, shoulder press. **Day 2:** rows, bicep curls, lunges, push-ups. Rotation alternates, not tied to the calendar.
 - **Flow:** open -> next day shown -> pick how you feel -> log weight x reps per set, rest timer -> finish summary (time, estimated kcal vs 400 goal, comparison with last time).
 - **Difficulty:** levers (sets, reps, rest, weight) plus one easier and one harder version per exercise. Recover = 2 sets, easier version, 120s rest, ~80% weight. Normal = 3 x 8-12, 90s. Push = 4 sets, harder version, 75s.
-- **Progression:** if every set hit the top of the rep range, suggest +5 lb next time.
+- **Progression:** if every set hit the top of the rep range, suggest +5 lb next time. Each Done set counts at the effort it was done under.
 - **Calories:** MET estimate from time, effort and body weight; optional Apple Watch number calibrates future estimates. A web app cannot read Apple Health.
 - **Data:** on device (localStorage). Copy/restore backup. Feedback notes for the next build.
 
